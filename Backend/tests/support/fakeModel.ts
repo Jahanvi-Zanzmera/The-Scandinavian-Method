@@ -23,6 +23,8 @@ const matchesCondition = (value: unknown, condition: any): boolean => {
       switch (operator) {
         case "$regex": return new RegExp(operand, condition.$options).test(String(value))
         case "$options": return true
+        case "$exists": return (value !== undefined) === operand
+        case "$in": return operand.map(text).includes(text(value))
         case "$gt": return (value as number) > operand
         case "$lt": return new Date(value as string) < new Date(operand)
         case "$nin": return !operand.map(text).includes(text(value))
@@ -76,6 +78,8 @@ export const fakeModel = () => {
   const apply = (doc: Doc, filter: Doc, update: Doc) => {
     const changes = { ...update, ...update.$set }
     delete changes.$set
+    for (const path of Object.keys(changes.$unset ?? {})) delete doc[path]
+    delete changes.$unset
     for (const [path, value] of Object.entries(changes)) {
       if (path.includes(".$.")) {
         const [array, field] = path.split(".$.")
@@ -115,6 +119,10 @@ export const fakeModel = () => {
     exists: jest.fn((filter: Doc) => query(() => store.find((doc) => matches(doc, filter)) ?? null)),
     findOneAndUpdate: jest.fn(findOneAndUpdate),
     findByIdAndUpdate: jest.fn((id: unknown, update: Doc) => findOneAndUpdate({ _id: id }, update)),
+    findOneAndDelete: jest.fn((filter: Doc) => query(() => {
+      const index = store.findIndex((doc) => matches(doc, filter))
+      return index < 0 ? null : store.splice(index, 1)[0]
+    })),
     findByIdAndDelete: jest.fn((id: unknown) => query(() => {
       const index = store.findIndex((doc) => text(doc._id) === text(id))
       return index < 0 ? null : store.splice(index, 1)[0]

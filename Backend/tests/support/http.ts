@@ -4,6 +4,8 @@ import { AddressInfo } from "net"
 import express, { Express, Router } from "express"
 import jwt from "jsonwebtoken"
 
+import { errorHandler } from "../../app/middleware/error.middleware"
+
 export const IDS = {
   patient: "64b000000000000000000001",
   otherPatient: "64b000000000000000000002",
@@ -18,10 +20,11 @@ export const appWith = (path: string, router: Router): Express => {
   const app = express()
   app.use(express.json())
   app.use(path, router)
+  app.use(errorHandler)
   return app
 }
 
-export const request = async (app: Express, method: string, path: string, options: { token?: string; body?: unknown } = {}) => {
+export const request = async (app: Express, method: string, path: string, options: { token?: string; body?: unknown; headers?: Record<string, string> } = {}) => {
   const server: Server = await new Promise((resolve) => {
     const listening = app.listen(0, () => resolve(listening))
   })
@@ -32,6 +35,7 @@ export const request = async (app: Express, method: string, path: string, option
       redirect: "manual",
       headers: {
         "Content-Type": "application/json",
+        ...options.headers,
         ...(options.token ? { Authorization: `Bearer ${options.token}` } : {})
       },
       body: options.body === undefined ? undefined : JSON.stringify(options.body)

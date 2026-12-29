@@ -80,5 +80,6 @@ describe("program progress", () => {
 
   it("rejects requests without a patient token", async () => {
     expect((await request(app, "GET", "/program", { token: tokenFor(IDS.admin, "admin") })).status).toBe(401)
+    expect((await request(app, "GET", "/program")).status).toBe(401)
   })
 })
