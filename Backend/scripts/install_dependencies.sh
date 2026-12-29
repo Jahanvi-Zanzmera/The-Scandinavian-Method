@@ -7,4 +7,4 @@ export NVM_DIR="$HOME/.nvm"
 cd /home/ec2-user/app
 
 # Installing dependencies with npm
-npm install -f
+npm ci --omit=dev

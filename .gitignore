@@ -1,0 +1,20 @@
+# Dependencies and build output
+node_modules/
+build/
+dist/
+coverage/
+.next/
+*.tsbuildinfo
+
+# Environment files and key material
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Logs, editors and OS files
+*.log
+.idea/
+.DS_Store
+Thumbs.db

@@ -36,7 +36,6 @@ definitions:
           - yes | cp -rf ellingsensoftware-environment/$APP_NAME/.env.staging .env.temp
           - rm -rf ellingsensoftware-environment
           - ls -alh
-          - cat .env.temp
 
           # Validate all env keys in app repo and env repo match
           - readarray -t app_env_keys < $ENV_KEYS_ARRAY_FILE
@@ -76,8 +75,7 @@ definitions:
           - node
           - sonar
         script:
-          - npm install --force
-          - npm install -g typescript
+          - npm ci
           - npm run build
 
     - step: &build
@@ -85,16 +83,13 @@ definitions:
         caches:
           - node
         script:
-          - npm install --force
-          - npm install -g typescript
+          - npm ci
           - apt-get update
           - apt-get install zip
           - cp .env.temp .env
           - npm run build
           - cp .env build/.env
-          - cp public.key build/public.key
-          - cp private.key build/private.key
-          - zip -r build.zip appspec.yml package.json build scripts
+          - zip -r build.zip appspec.yml package.json package-lock.json build scripts
         artifacts:
           - build.zip
 
@@ -104,18 +99,18 @@ definitions:
           - node
           - sonar
         script:
-          - npm install jest
-          - npm run test -- --coverage --no-watch --no-progress --browsers=ChromeHeadlessNoSandbox
+          - npm ci
+          - npm run test -- --coverage
           - pipe: sonarsource/sonarcloud-scan:1.4.0
             variables:
               SONAR_TOKEN: ${SONAR_TOKEN}
-              EXTRA_ARGS: '-Dsonar.sources=app -Dsonar.tests=app -Dsonar.test.inclusions="**/testing/**,**/*.spec.ts" -Dsonar.typescript.lcov.reportPaths=coverage/lcov.info'
+              EXTRA_ARGS: '-Dsonar.sources=app -Dsonar.tests=tests -Dsonar.typescript.lcov.reportPaths=coverage/lcov.info'
           - pipe: sonarsource/sonarcloud-quality-gate:0.1.6
 
     - step: &lint
         name: Lint the node package
         script:
-          - npm install eslint --force
+          - npm ci
           - npm run lint
         caches:
           - node
