@@ -25,7 +25,7 @@ If a rule blocks the task, stop and ask. Do not work around it.
 
 ## Code
 
-- TypeScript strict. No `any`, `@ts-ignore` or non-null `!` to silence an error. Fix the type.
+- TypeScript strict. No `any` (except in backend tests), `@ts-ignore` or non-null `!` to silence an error. Fix the type.
 - At most 300 lines per file. Split by responsibility, not by size.
 - No dead code, commented-out code, `console` calls or TODOs without an issue.
 - Comments explain why, not what.
