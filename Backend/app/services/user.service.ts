@@ -1,7 +1,6 @@
-import { collectMissingBmi } from "../domain/assessment"
+import { deriveProfileValues } from "../domain/assessment"
 import HttpException, { badRequest, orNotFound } from "../exceptions/HttpException"
 import { User as UserFields, UserDocument } from "../interfaces/user.interface"
-import Questionnaire from "../models/questionnaire.model"
 import User from "../models/user.model"
 
 export type ProfileInput = Partial<Pick<UserFields, "firstName" | "lastName" | "age">>
@@ -12,13 +11,12 @@ const ADMIN = { role: "admin" }
 
 const findById = async (id: string): Promise<UserDocument> => orNotFound(await User.findById(id), NOT_FOUND)
 
-/** Returns the user after copying newly answered body measurements to the profile. */
+/** Returns the user after storing profile values that follow from new answers. */
 const getProfile = async (id: string): Promise<UserDocument> => {
   const user = await findById(id)
   if (user.role === "admin") return user
 
-  const bodyQuestion = await Questionnaire.findOne({ title: { $regex: "height" } })
-  const updates = bodyQuestion ? collectMissingBmi(user.toObject(), String(bodyQuestion._id)) : {}
+  const updates = await deriveProfileValues(user.toObject())
   if (Object.keys(updates).length === 0) return user
   return orNotFound(await User.findByIdAndUpdate(id, { $set: updates }, { new: true }), NOT_FOUND)
 }

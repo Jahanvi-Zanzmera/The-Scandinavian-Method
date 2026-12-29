@@ -1,5 +1,7 @@
 import mongoose from "mongoose"
 
+import { AssessmentRecords } from "../domain/assessment-fields"
+
 export type Role = "admin" | "patient"
 
 export interface BmiData {
@@ -26,7 +28,7 @@ export interface StoredAnswer {
 export type AnswerMap = Record<string, StoredAnswer>
 export type ReportMap = Record<string, ReportEntry>
 
-export interface User {
+export interface User extends AssessmentRecords {
   email: string
   password?: string
   firstName: string
@@ -46,18 +48,6 @@ export interface User {
   loginSecureExpires?: Date
   resetPasswordToken?: string
   resetPasswordExpires?: Date
-  bmiData?: BmiData
-  bmiAfter30Data?: BmiData
-  bmiAfter60Data?: BmiData
-  bmiAfter90Data?: BmiData
-  questionnaireAnswers?: AnswerMap
-  questionnaireAnswersAfter30Days?: AnswerMap
-  questionnaireAnswersAfter60Days?: AnswerMap
-  questionnaireAnswersAfter90Days?: AnswerMap
-  reportBlock?: ReportMap
-  reportBlockAfter30Days?: ReportMap
-  reportBlockAfter60Days?: ReportMap
-  reportBlockAfter90Days?: ReportMap
 }
 
 export interface UserDocument extends User, mongoose.Document {

@@ -1,12 +1,6 @@
 import mongoose from "mongoose"
 
-/** One answer branch of a question, configured by an admin. */
-export interface QueryBlock {
-  selectedOption?: string
-  nextQuestion?: string
-  reportBlock?: string
-  [setting: string]: unknown
-}
+import { QuestionBranch } from "../domain/question-branch"
 
 export interface Questionnaire {
   sectionName: string
@@ -16,7 +10,7 @@ export interface Questionnaire {
   description: string
   options: string[]
   imageRequired: boolean
-  queryBlock: QueryBlock[]
+  queryBlock: QuestionBranch[]
   imageUrl: string[]
   previousQuestion: string
   selectedExercise: string

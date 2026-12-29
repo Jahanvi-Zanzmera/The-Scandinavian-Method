@@ -5,12 +5,11 @@ import { ReportEntry, ReportMap } from "../interfaces/user.interface"
 import Questionnaire from "../models/questionnaire.model"
 import User from "../models/user.model"
 
-import { BASELINE, findCheckpoint, isCheckpointReached } from "./assessment"
+import { isCheckpointReached } from "./assessment"
+import { AssessmentFields, BASELINE, findCheckpoint } from "./assessment-fields"
 import { generateProgramsForUser } from "./program-generation"
 
 const NAMESPACE = "Questionnaire flow"
-
-type AssessmentFields = typeof BASELINE
 
 const findNextByNumber = async (questionNumber: number): Promise<QuestionnaireDocument | null> => {
   const [next] = await Questionnaire.find({ questionNumber: { $gt: questionNumber } }).sort({ questionNumber: 1 }).limit(1)

@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs"
 import mongoose from "mongoose"
 
+import { ASSESSMENT_SCHEMA, PRIVATE_ASSESSMENT_FIELDS } from "../domain/assessment-fields"
 import { UserDocument } from "../interfaces/user.interface"
 
 const SALT_ROUNDS = 10
@@ -14,10 +15,7 @@ const PRIVATE_FIELDS = [
   "resetPasswordExpires",
   "google",
   "facebook",
-  "questionnaireAnswers",
-  "questionnaireAnswersAfter30Days",
-  "questionnaireAnswersAfter60Days",
-  "questionnaireAnswersAfter90Days"
+  ...PRIVATE_ASSESSMENT_FIELDS
 ]
 
 const userSchema = new mongoose.Schema(
@@ -27,10 +25,6 @@ const userSchema = new mongoose.Schema(
     firstName: { type: String },
     lastName: { type: String },
     age: { type: Number },
-    bmiData: { type: Object },
-    bmiAfter30Data: { type: Object },
-    bmiAfter60Data: { type: Object },
-    bmiAfter90Data: { type: Object },
     google: { id: { type: String } },
     facebook: { id: { type: String } },
     method: { type: String, enum: ["email", "facebook", "google", "apple"] },
@@ -44,14 +38,7 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ["admin", "patient"] },
     resetPasswordToken: { type: String },
     resetPasswordExpires: { type: Date },
-    reportBlock: {},
-    questionnaireAnswers: {},
-    reportBlockAfter30Days: {},
-    questionnaireAnswersAfter30Days: {},
-    reportBlockAfter60Days: {},
-    questionnaireAnswersAfter60Days: {},
-    reportBlockAfter90Days: {},
-    questionnaireAnswersAfter90Days: {},
+    ...ASSESSMENT_SCHEMA,
     stripeCustomerId: { type: String }
   },
   { timestamps: true }

@@ -40,8 +40,3 @@ Dependencies point downwards: routes → controllers → services → domain and
 
 Success: `{ "status": true, "message": string, "data": ... }`. Failure: `{ "status": false, "message": string }`.
 `GET /financial` is the exception and returns a plain array.
-
-## Deployment
-
-Bitbucket Pipelines builds `build.zip` for AWS CodeDeploy. The pipeline compares `env-keys-array.txt` with the
-environment repository and stops when the keys differ, so change both together.

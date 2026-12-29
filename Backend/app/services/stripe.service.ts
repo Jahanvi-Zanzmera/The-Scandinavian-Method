@@ -67,7 +67,7 @@ const changeSubscription = async (userId: string, subscriptionId: string, priceI
     proration_behavior: "create_prorations",
     items: [{ id: current.items.data[0].id, price: priceId }]
   })
-  // A plan change does not restart the program, so only the record is stored
+  // The user already has access, so only the record is stored
   return await UserFinancial.create(toFinancialRecord(userId, updated, priceId))
 }
 
@@ -152,7 +152,7 @@ const recordFirstSubscriptionPayment = async (intent: Stripe.PaymentIntent) => {
 }
 
 const handlePaymentSucceeded = async (intent: Stripe.PaymentIntent) => {
-  // Stripe can deliver an event more than once, and a repeat must not restart the program
+  // Stripe can deliver an event more than once, and a repeat must not grant access again
   if (await UserFinancial.exists({ stripeReference: intent.id })) return
 
   if (intent.metadata.action === "ONE_TIME_PAYMENT") await recordOneTimePayment(intent)
