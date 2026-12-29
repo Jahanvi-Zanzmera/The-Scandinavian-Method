@@ -1,9 +1,8 @@
 import mongoose from "mongoose"
-import mongoosePaginate from "mongoose-paginate"
 
 import { StressManagementDocument } from "../interfaces/stress-management.interface"
 
-const streeManagementSchema = new mongoose.Schema(
+const stressManagementSchema = new mongoose.Schema(
     {
         categoryName: {
             type: String,
@@ -16,6 +15,4 @@ const streeManagementSchema = new mongoose.Schema(
     }
 )
 
-streeManagementSchema.plugin(mongoosePaginate)
-
-export default mongoose.model<StressManagementDocument>("StressManagement", streeManagementSchema)
+export default mongoose.model<StressManagementDocument>("StressManagement", stressManagementSchema)

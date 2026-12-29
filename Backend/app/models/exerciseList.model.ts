@@ -1,5 +1,4 @@
 import mongoose from "mongoose"
-import mongoosePaginate from "mongoose-paginate"
 import aggregatePaginate from "mongoose-aggregate-paginate-v2"
 
 import { ExerciseListDocument } from "../interfaces/exerciseList.interface"
@@ -37,8 +36,6 @@ const exerciseListSchema = new mongoose.Schema(
         timestamps: true
     }
 )
-
-exerciseListSchema.plugin(mongoosePaginate)
 
 exerciseListSchema.plugin(aggregatePaginate)
 

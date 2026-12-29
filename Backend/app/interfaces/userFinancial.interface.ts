@@ -1,18 +1,19 @@
 import mongoose from "mongoose"
 
-export interface UserFinancialDocument extends mongoose.Document {
-    userId: string
-    amount: number
-    stripeReference: string
-    currency: string
-    payment_method: string
-    payment_method_details: object
-    receipt_url: string
-    status: string
-    source: string
-    paymentType: string
-    stripeCustomer: string
-    planId: string
-    subscriptionId: string
+export interface UserFinancial {
+  userId: string
+  paymentType: "recurring" | "one-time"
+  amount?: number | null
+  currency?: string
+  status?: string
+  stripeCustomer?: string
+  stripeReference?: string
+  planId?: string
+  subscriptionId?: string | null
+  payment_method?: string | null
+  payment_method_details?: object | null
+  receipt_url?: string | null
+  source?: string
 }
 
+export interface UserFinancialDocument extends UserFinancial, mongoose.Document {}

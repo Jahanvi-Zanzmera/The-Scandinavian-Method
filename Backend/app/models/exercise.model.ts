@@ -1,5 +1,4 @@
 import mongoose from "mongoose"
-import mongoosePaginate from "mongoose-paginate"
 
 import { ExerciseDocument } from "../interfaces/exercise.interface"
 
@@ -25,7 +24,5 @@ const exerciseSchema = new mongoose.Schema(
         timestamps: true
     }
 )
-
-exerciseSchema.plugin(mongoosePaginate)
 
 export default mongoose.model<ExerciseDocument>("Exercise", exerciseSchema)

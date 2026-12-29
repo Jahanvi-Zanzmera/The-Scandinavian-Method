@@ -1,5 +1,4 @@
 import mongoose from "mongoose"
-import mongoosePaginate from "mongoose-paginate"
 import aggregatePaginate from "mongoose-aggregate-paginate-v2"
 
 import { NutritionExampleMealDocument } from "../interfaces/nutrition-example-meal.interface"
@@ -21,8 +20,6 @@ const nutritionExampleMealsSchema = new mongoose.Schema(
         mealType: String
     }
 )
-
-nutritionExampleMealsSchema.plugin(mongoosePaginate)
 
 nutritionExampleMealsSchema.plugin(aggregatePaginate)
 

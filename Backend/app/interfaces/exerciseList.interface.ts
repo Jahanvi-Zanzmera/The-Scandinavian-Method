@@ -1,12 +1,14 @@
 import mongoose from "mongoose"
 
-export interface ExerciseListDocument extends mongoose.Document {
+export interface ExerciseListItem {
   title: string
-  description: string
-  day: []
-  tagId: string
-  tag: string
+  description?: string
+  day: unknown[]
+  tag: unknown[]
+  tagId: unknown[]
   exerciseParentId: string
   exerciseParentName: string
-  video: string
+  video?: string | null
 }
+
+export interface ExerciseListDocument extends ExerciseListItem, mongoose.Document {}

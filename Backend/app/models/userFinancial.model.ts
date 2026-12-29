@@ -1,5 +1,4 @@
 import mongoose from "mongoose"
-import mongoosePaginate from "mongoose-paginate"
 
 import { UserFinancialDocument } from "../interfaces/userFinancial.interface"
 
@@ -55,7 +54,5 @@ const userFinancialSchema = new mongoose.Schema(
         timestamps: true
     }
 )
-
-userFinancialSchema.plugin(mongoosePaginate)
 
 export default mongoose.model<UserFinancialDocument>("UserFinancial", userFinancialSchema)

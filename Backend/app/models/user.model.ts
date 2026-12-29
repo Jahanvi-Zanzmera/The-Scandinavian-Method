@@ -1,107 +1,49 @@
-import crypto from "crypto"
-
-import bcrypt from 'bcryptjs'
-import jwt from "jsonwebtoken"
+import bcrypt from "bcryptjs"
 import mongoose from "mongoose"
-import mongoosePaginate from "mongoose-paginate"
 
 import { UserDocument } from "../interfaces/user.interface"
-import Token from "../models/token.model"
 
-/**
- * UserSchema for the database
- */
+const SALT_ROUNDS = 10
+
+/** Never leaves the API: credentials, one-time tokens and raw questionnaire answers. */
+const PRIVATE_FIELDS = [
+  "password",
+  "loginSecure",
+  "loginSecureExpires",
+  "resetPasswordToken",
+  "resetPasswordExpires",
+  "google",
+  "facebook",
+  "questionnaireAnswers",
+  "questionnaireAnswersAfter30Days",
+  "questionnaireAnswersAfter60Days",
+  "questionnaireAnswersAfter90Days"
+]
+
 const userSchema = new mongoose.Schema(
   {
-    email: {
-      type: String,
-      unique: true,
-      length: 150,
-      required: true
-    },
-    password: {
-      type: String,
-      required: false
-    },
-    firstName: {
-      type: String,
-    },
-    lastName: {
-      type: String,
-    },
-    age: {
-      type: Number
-    },
-    bmiData: {
-      type: Object
-    },
-    bmiAfter30Data: {
-      type: Object
-    },
-    bmiAfter60Data: {
-      type: Object
-    },
-    bmiAfter90Data: {
-      type: Object
-    },
-    google: {
-      id: {
-        type: String
-      },
-      token: {
-        type: String
-      }
-    },
-    facebook: {
-      id: {
-        type: String
-      },
-      email: {
-        type: String
-      },
-      token: {
-        type: String
-      },
-      select: false
-    },
-    method: {
-      type: String,
-      enum: ["email", "facebook", "google", "apple"],
-    },
-    isActive: {
-      type: Boolean,
-      required: false
-    },
-    isPaid: {
-      type: Boolean,
-      required: false
-    },
-    exerciseStartDate: {
-      type: Date
-    },
-    isVerified: {
-      type: Boolean,
-      default: false
-    },
-    isDeleted: {
-      type: Boolean,
-      default: false
-    },
-    loginSecure: {
-      type: String,
-      required: false
-    },
-    role: {
-      type: String,
-      enum: ["admin", "patient"],
-      required: false
-    },
-    resetPasswordToken: {
-      type: String
-    },
-    resetPasswordExpires: {
-      type: Date
-    },
+    email: { type: String, unique: true, required: true },
+    password: { type: String },
+    firstName: { type: String },
+    lastName: { type: String },
+    age: { type: Number },
+    bmiData: { type: Object },
+    bmiAfter30Data: { type: Object },
+    bmiAfter60Data: { type: Object },
+    bmiAfter90Data: { type: Object },
+    google: { id: { type: String } },
+    facebook: { id: { type: String } },
+    method: { type: String, enum: ["email", "facebook", "google", "apple"] },
+    isActive: { type: Boolean },
+    isPaid: { type: Boolean },
+    exerciseStartDate: { type: Date },
+    isVerified: { type: Boolean, default: false },
+    isDeleted: { type: Boolean, default: false },
+    loginSecure: { type: String },
+    loginSecureExpires: { type: Date },
+    role: { type: String, enum: ["admin", "patient"] },
+    resetPasswordToken: { type: String },
+    resetPasswordExpires: { type: Date },
     reportBlock: {},
     questionnaireAnswers: {},
     reportBlockAfter30Days: {},
@@ -110,75 +52,26 @@ const userSchema = new mongoose.Schema(
     questionnaireAnswersAfter60Days: {},
     reportBlockAfter90Days: {},
     questionnaireAnswersAfter90Days: {},
-    stripeCustomerId: {
-      type: String
-    }
+    stripeCustomerId: { type: String }
   },
-  {
-    timestamps: true
-  }
+  { timestamps: true }
 )
 
-userSchema.pre('save', function (next) {
-  const user = this
-
-  if (!user.isModified('password')) return next()
-
-  if (user.password) {
-    bcrypt.genSalt(10, function (err, salt) {
-      if (err) return next(err)
-
-      bcrypt.hash(user.password || "", salt, function (err, hash) {
-        if (err) return next()
-
-        user.password = hash
-        next()
-      })
-    })
+userSchema.pre("save", async function () {
+  if (this.isModified("password") && this.password) {
+    this.password = await bcrypt.hash(this.password, SALT_ROUNDS)
   }
 })
 
-userSchema.methods.comparePassword = function (password: any) {
-  return bcrypt.compareSync(password, this.password)
+userSchema.methods.comparePassword = async function (this: UserDocument, password: string) {
+  return this.password ? await bcrypt.compare(password, this.password) : false
 }
 
-userSchema.methods.generateJWT = function () {
-  const today = new Date()
-  const expirationDate = new Date(today)
-  expirationDate.setDate(today.getDate() + 60)
-
-  let payload = {
-    id: this._id,
-    email: this.email,
-    role: this.role
-  }
-
-  // expire in 2 weeks
-  return jwt.sign(payload, process.env.JWT_SECRET || "", {
-    expiresIn: "14 days"
-  })
-}
-
-userSchema.methods.generatePasswordReset = function () {
-  this.resetPasswordToken = crypto.randomBytes(20).toString('hex')
-  this.resetPasswordExpires = Date.now() + 3600000 // expires in 1hr
-}
-
-userSchema.methods.generateVerificationToken = function () {
-  let payload = {
-    userId: this._id,
-    token: crypto.randomBytes(20).toString('hex')
-  }
-  return new Token(payload)
-}
-
-userSchema.set('toJSON', {
-  transform: function (_doc, ret, _options) {
-    delete ret.loginSecure
+userSchema.set("toJSON", {
+  transform: (_doc, ret) => {
+    for (const field of PRIVATE_FIELDS) delete ret[field]
     return ret
   }
 })
-
-userSchema.plugin(mongoosePaginate)
 
 export default mongoose.model<UserDocument>("User", userSchema)

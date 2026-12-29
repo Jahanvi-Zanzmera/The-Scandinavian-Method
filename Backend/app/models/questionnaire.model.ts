@@ -1,11 +1,9 @@
 import mongoose from "mongoose"
-import mongoosePaginate from "mongoose-paginate"
 import aggregatePaginate from "mongoose-aggregate-paginate-v2"
-import autoIncrement from 'mongoose-sequence'
+import autoIncrement from "mongoose-sequence"
 
 import { QuestionnaireDocument } from "../interfaces/questionnaire.interface"
 
-// @ts-ignore
 const AutoIncrement = autoIncrement(mongoose)
 
 /**
@@ -64,33 +62,12 @@ const questionnaireSchema = new mongoose.Schema(
     }
 )
 
-// @ts-ignore
-questionnaireSchema.plugin(AutoIncrement, {inc_field: 'questionNumber'})
-
-// questionnaireSchema.pre('save', function (next: any) {
-//     let self = this
-//     if (self.questionNumber === undefined) {
-//         Questionnaire.findOne({})
-//             .sort({ questionNumber: -1 })
-//             .exec(function (err: any, data: any) {
-//                 if (!data.questionNumber) {
-//                     self.questionNumber = 1
-//                     next()
-//                 } else {
-//                     self.questionNumber = data.questionNumber + 1
-//                     next()
-//                 }
-//             })
-//         next()
-//     }
-// })
+questionnaireSchema.plugin(AutoIncrement, {inc_field: "questionNumber"})
 
 questionnaireSchema.index({
     sectionName: "text",
     title: "text"
 })
-
-questionnaireSchema.plugin(mongoosePaginate)
 
 questionnaireSchema.plugin(aggregatePaginate)
 

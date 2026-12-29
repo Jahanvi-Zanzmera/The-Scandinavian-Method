@@ -1,10 +1,9 @@
 import mongoose from "mongoose"
-import mongoosePaginate from "mongoose-paginate"
 import aggregatePaginate from "mongoose-aggregate-paginate-v2"
 
 import { StressManagementDetailDocument } from "../interfaces/stress-management-detail.interface"
 
-const streeManagementSchema = new mongoose.Schema(
+const stressManagementSchema = new mongoose.Schema(
   {
     categoryId: {
       type: String,
@@ -23,14 +22,12 @@ const streeManagementSchema = new mongoose.Schema(
   }
 )
 
-streeManagementSchema.plugin(mongoosePaginate)
+stressManagementSchema.plugin(aggregatePaginate)
 
-streeManagementSchema.plugin(aggregatePaginate)
-
-streeManagementSchema.index({
+stressManagementSchema.index({
   categoryName: "text",
   description: "text",
   title: "text"
 })
 
-export default mongoose.model<StressManagementDetailDocument>("StressManagementDetail", streeManagementSchema)
+export default mongoose.model<StressManagementDetailDocument>("StressManagementDetail", stressManagementSchema)

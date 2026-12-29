@@ -1,37 +1,7 @@
 import mongoose from "mongoose"
-import mongoosePaginate from "mongoose-paginate"
 
-import { ProgramForPosturalExerciseDocument } from "../interfaces/programForPosturalExercise.interface"
+import { ProgramDocument } from "../interfaces/program.interface"
 
-const programForPosturalExerciseSchema = new mongoose.Schema(
-    {
-        templates: [
-            {
-                week: {
-                    type: Number,
-                    required: true
-                },
-                days: {
-                    monday: [],
-                    tuesday: [],
-                    wednesday: [],
-                    thursday: [],
-                    friday: [],
-                    saturday: [],
-                    sunday: [],
-                },
-            }
-        ],
-        userId: {
-            type: String,
-            required: true
-        }
-    },
-    {
-        timestamps: true
-    }
-)
+import { createWeeklyProgramSchema } from "./weeklyProgram.schema"
 
-programForPosturalExerciseSchema.plugin(mongoosePaginate)
-
-export default mongoose.model<ProgramForPosturalExerciseDocument>("Programforposturalexercises", programForPosturalExerciseSchema)
+export default mongoose.model<ProgramDocument>("Programforposturalexercises", createWeeklyProgramSchema())
