@@ -1,185 +1,125 @@
 import { Elements } from "@stripe/react-stripe-js"
-import { loadStripe } from "@stripe/stripe-js"
+import { loadStripe, Stripe } from "@stripe/stripe-js"
 import Image from "next/image"
 import { useRouter } from "next/router"
 import React, { useEffect, useState } from "react"
 
-import Loader from "../Loader"
-
 import CheckoutForm from "./CheckoutForm"
 
-import { getPaymentIntent, productPlans } from "@/api/endPoint/financial"
+import { createCheckout, listProducts } from "@/api/billing"
 import AdminButtonLoading from "@/components/admin/general/AdminButtonLoading"
 import OnboardingTop from "@/components/onboarding/OnboardingTop"
 import PaymentOption from "@/components/payment/PaymentOption"
 import WrapperPage from "@/components/wrapper/WrapperPage"
-import { useProps } from "@/contexts/PropsContext"
-import { URL, STRIPE_KEY } from "@/libs/constants"
-import { PriceInterface } from "@/libs/interfaces"
+import { useSession } from "@/contexts/SessionContext"
+import { ROUTES, STRIPE_KEY } from "@/libs/constants"
+import { formatAmount } from "@/libs/helpers"
+import { PaymentIntentInterface, PriceInterface, ProductInterface } from "@/libs/interfaces"
+import Loader from "@/views/Loader"
 
-let stripePromise
 
+let stripePromise: Promise<Stripe | null> | undefined
+
+/** Stripe is loaded once, and only when the user continues to the payment. */
 const getStripe = () => {
-  if (!stripePromise) {
-    stripePromise = loadStripe(STRIPE_KEY)
-  }
+  stripePromise ??= loadStripe(STRIPE_KEY)
   return stripePromise
 }
 
+interface ProductListProps {
+  products: ProductInterface[]
+  selected?: PriceInterface
+  onSelect: (price: PriceInterface) => void
+}
+
+const ProductList = ({ products, selected, onSelect }: ProductListProps) => (
+  <div className="flex w-full items-center gap-12 sm:gap-30">
+    {products.map(({ id, name, active, price }) => active && price && (
+      <PaymentOption
+        key={id}
+        billed={price.recurring?.interval ?? "One-Time"}
+        handler={() => onSelect(price)}
+        price={`${formatAmount(price.unit_amount)} ${price.currency.toUpperCase()}`}
+        selected={price.id === selected?.id}
+        title={name}
+      />
+    ))}
+  </div>
+)
+
 const Payment = () => {
   const router = useRouter()
-  const { token } = useProps()
-
-  const [option, setOption] = useState<PriceInterface>()
-  const [optionList, setOptionList] = useState([])
-  const [intent, setIntent] = useState()
-  const [loading, setLoading] = useState<boolean>(false)
-  const [btnLoading, setBtnLoading] = useState<boolean>(false)
+  const { token } = useSession()
+  const [products, setProducts] = useState<ProductInterface[]>([])
+  const [price, setPrice] = useState<PriceInterface>()
+  const [intent, setIntent] = useState<PaymentIntentInterface>()
+  const [loading, setLoading] = useState(true)
+  const [isCreating, setIsCreating] = useState(false)
+  const isOneTime = price?.type === "one_time"
 
   useEffect(() => {
-    onLoad()
-  }, [])
-
-  const onLoad = async () => {
-    setLoading(true)
-    const result = await productPlans(token)
-    if (result) {
-      setOptionList(result)
+    const load = async () => {
+      setProducts((await listProducts(token)) ?? [])
+      setLoading(false)
     }
-    setLoading(false)
+    void load()
+  }, [token])
+
+  const onContinue = async () => {
+    if (!price) return
+    setIsCreating(true)
+    const result = await createCheckout({ paymentType: isOneTime ? "ONE_TIME_PURCHASE" : "SUBSCRIPTION", priceId: price.id }, token)
+    setIntent(result?.data.intent)
+    setIsCreating(false)
   }
 
-  const onHome = () => {
-    router.push(URL.HOME)
-  }
-
-  const createPaymentIntent = async () => {
-    setBtnLoading(true)
-    let data = {
-      paymentType: `${
-        option?.type === "one_time" ? "ONE_TIME_PURCHASE" : "SUBSCRIPTION"
-      }`,
-      planId: `${option?.product}`,
-      priceId: `${option?.id}`,
-      amount: (Math.round(Number(option?.unit_amount_decimal)) / 100).toFixed(
-        2
-      ),
-      currency: "usd"
-    }
-    const result = await getPaymentIntent(data, token)
-    if (result) {
-      setIntent(result.data.intent)
-      await getStripe()
-    }
-    setBtnLoading(false)
-  }
+  const renderSelection = () => (
+    <>
+      <div className="mb-34 w-full text-24 font-bold text-blue sm:text-36">Get complete access to the 90-days program</div>
+      <ProductList products={products} selected={price} onSelect={setPrice} />
+      {isCreating ? (
+        <AdminButtonLoading />
+      ) : (
+        <button
+          className={`flex h-44 w-full items-center justify-center rounded-8 bg-blue text-white sm:mt-30 ${
+            price ? "cursor-pointer" : "cursor-not-allowed opacity-25"
+          }`}
+          disabled={!price}
+          onClick={onContinue}
+        >
+          Continue
+        </button>
+      )}
+    </>
+  )
 
   return (
-    <>
-      <WrapperPage>
-        <div className="flex h-full w-full flex-col gap-30 sm:gap-40 md:gap-60">
-          <OnboardingTop handler={onHome} />
-          {loading ? (
-            <Loader />
-          ) : (
-            <div className="flex w-full flex-grow overflow-hidden sm:flex-grow-0 sm:rounded-10 sm:bg-white">
-              <div className="flex h-full w-full flex-col">
-                <Image
-                  alt=""
-                  className="relative mb-20 flex min-h-[160px] w-full object-cover object-right sm:mb-0 md:object-center"
-                  src={"/img/banner.png"}
-                  fill
-                />
-
-                <div className="w-full flex-grow p-0 sm:flex-grow-0 sm:p-30 md:p-40 lg:p-60">
-                  <div className="flex h-full w-full flex-col">
-                    {!intent ? (
-                      <div className="mb-20 flex w-full flex-grow flex-col sm:flex-grow-0">
-                        <div className="h-full w-full">
-                          <div className="mb-34 w-full text-24 font-bold text-blue sm:text-36">
-                            Get complete access to the 90-days program
-                          </div>
-                          <div className="flex w-full items-center gap-12 sm:gap-30">
-                            {optionList &&
-                              optionList.length > 0 &&
-                              optionList.map(
-                                (product) =>
-                                  product.active && (
-                                    <PaymentOption
-                                      key={product.id}
-                                      billed={
-                                        product?.price?.recurring?.interval
-                                          ? product?.price?.recurring?.interval
-                                          : "One-Time"
-                                      }
-                                      handler={() => {
-                                        setOption(product?.price)
-                                      }}
-                                      price={
-                                        (
-                                          Math.round(
-                                            product.price.unit_amount
-                                          ) / 100
-                                        ).toFixed(2) +
-                                        " " +
-                                        product.price.currency.toUpperCase()
-                                      }
-                                      selected={
-                                        product.price.id === option?.id
-                                          ? true
-                                          : false
-                                      }
-                                      title={product.name}
-                                    />
-                                  )
-                              )}
-                          </div>
-                        </div>
-                        {btnLoading ? (
-                          <AdminButtonLoading />
-                        ) : (
-                          <button
-                            className={`flex h-44 w-full items-center justify-center rounded-8 bg-blue text-white sm:mt-30 ${
-                              !option
-                                ? "cursor-not-allowed opacity-25"
-                                : "cursor-pointer"
-                            }`}
-                            disabled={!option}
-                            onClick={createPaymentIntent}
-                          >
-                            Continue
-                          </button>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="mb-20 flex w-full flex-grow flex-col sm:flex-grow-0">
-                        <div className="h-full w-full">
-                          {/* <div className="mb-34 w-full text-24 font-bold text-blue sm:text-36">
-                                Get complete access to the 90-days program
-                              </div> */}
-                          <div className="flex w-full items-center gap-12 sm:gap-30">
-                            {stripePromise && intent && (
-                              <Elements
-                                options={{
-                                  clientSecret: intent["client_secret"]
-                                }}
-                                stripe={stripePromise}
-                              >
-                                <CheckoutForm option={option} />
-                              </Elements>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
+    <WrapperPage>
+      <div className="flex h-full w-full flex-col gap-30 sm:gap-40 md:gap-60">
+        <OnboardingTop handler={() => router.push(ROUTES.HOME)} />
+        {loading ? (
+          <Loader />
+        ) : (
+          <div className="flex w-full flex-grow flex-col overflow-hidden sm:flex-grow-0 sm:rounded-10 sm:bg-white">
+            <Image
+              alt=""
+              className="relative mb-20 flex min-h-[160px] w-full object-cover object-right sm:mb-0 md:object-center"
+              src="/img/banner.png"
+              fill
+            />
+            <div className="mb-20 flex w-full flex-grow flex-col sm:flex-grow-0 sm:p-30 md:p-40 lg:p-60">
+              {intent ? (
+                <Elements options={{ clientSecret: intent.client_secret }} stripe={getStripe()}>
+                  <CheckoutForm isOneTime={isOneTime} />
+                </Elements>
+              ) : (
+                renderSelection()
+              )}
             </div>
-          )}
-        </div>
-      </WrapperPage>
-    </>
+          </div>
+        )}
+      </div>
+    </WrapperPage>
   )
 }
 

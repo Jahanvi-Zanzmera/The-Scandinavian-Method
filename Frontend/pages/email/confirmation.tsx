@@ -1,7 +1,7 @@
 import Head from "next/head"
 import React from "react"
 
-import EmailConfirmation from "@/src/views/auth/EmailConfirmation"
+import EmailConfirmation from "@/views/auth/EmailConfirmation"
 
 const RootPage = () => {
   return (

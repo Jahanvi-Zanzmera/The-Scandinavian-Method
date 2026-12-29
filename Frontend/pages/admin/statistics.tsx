@@ -1,7 +1,7 @@
 import Head from "next/head"
 import React from "react"
 
-import AdminDashboard from "@/src/views/admin/AdminDashboard"
+import AdminDashboard from "@/views/admin/AdminDashboard"
 
 const RootPage = () => {
   return (

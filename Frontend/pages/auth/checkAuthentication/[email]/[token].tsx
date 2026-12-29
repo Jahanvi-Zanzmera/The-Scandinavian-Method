@@ -1,7 +1,7 @@
 import Head from "next/head"
 import React from "react"
 
-import CheckAuthentication from "@/components/auth/CheckAuthentication"
+import CheckAuthentication from "@/views/auth/CheckAuthentication"
 
 const RootPage = () => {
   return (

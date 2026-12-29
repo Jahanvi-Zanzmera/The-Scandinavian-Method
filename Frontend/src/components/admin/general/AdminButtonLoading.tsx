@@ -1,6 +1,6 @@
 import React from "react"
 
-const AdminButtonSave = () => {
+const AdminButtonLoading = () => {
   return (
     <button
       className="flex h-48 items-center justify-center rounded-8 bg-blue-dark px-30 text-16 text-white hover:bg-blue focus:text-blue-700 focus:ring-2 focus:ring-blue-700"
@@ -54,4 +54,4 @@ const AdminButtonSave = () => {
   )
 }
 
-export default AdminButtonSave
+export default AdminButtonLoading

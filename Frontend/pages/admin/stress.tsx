@@ -1,7 +1,7 @@
 import Head from "next/head"
 import React from "react"
 
-import AdminStress from "@/src/views/admin/exercises/stress/AdminStress"
+import AdminStress from "@/views/admin/AdminStress"
 
 const RootPage = () => {
   return (

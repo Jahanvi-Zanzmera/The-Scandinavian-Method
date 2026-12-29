@@ -1,72 +1,56 @@
 import { useRouter } from "next/router"
 import React, { useEffect, useState } from "react"
 
-import Loader from "../Loader"
-
-import { reportBlock } from "@/api/endPoint/financial"
+import { getReport } from "@/api/billing"
 import OnboardingDone from "@/components/onboarding/OnboardingDone"
 import OnboardingTop from "@/components/onboarding/OnboardingTop"
 import WrapperPage from "@/components/wrapper/WrapperPage"
-import { useProps } from "@/contexts/PropsContext"
-import { COOKIE, URL } from "@/libs/constants"
-import { ReportInterface } from "@/libs/interfaces"
+import { useSession } from "@/contexts/SessionContext"
+import { ROUTES } from "@/libs/constants"
+import { ReportEntryInterface } from "@/libs/interfaces"
+import Loader from "@/views/Loader"
 
+const PAYMENT_CHECK_MS = 3000
+const MAX_PAYMENT_CHECKS = 10
+
+/** Shown after the payment. Stripe confirms payments in the background, so the payment state is checked a few times. */
 const Report = () => {
   const router = useRouter()
-  const { token, setCookie } = useProps()
-
-  const [loading, setLoading] = useState<boolean>(false)
-  const [reportData, setReportData] = useState<ReportInterface>()
+  const { token, refreshUser } = useSession()
+  const [entries, setEntries] = useState<ReportEntryInterface[]>()
 
   useEffect(() => {
-    onLoad()
-  }, [])
+    let timer: ReturnType<typeof setTimeout>
+    let isActive = true
 
-  const onLoad = async () => {
-    setLoading(true)
-    const result = await reportBlock(token)
-    if (result && result.data) {
-      if (result.data.user.isPaid) {
-        setCookie(
-          "user",
-          {
-            id: result?.data?.user?._id,
-            role: result?.data?.user?.role,
-            isPaid: result?.data?.user?.isPaid
-          },
-          COOKIE
-        )
-      }
-      setReportData(result.data.reports)
+    const load = async (checks: number) => {
+      const report = (await getReport(token))?.data
+      if (!isActive) return
+      setEntries(report?.reports ?? [])
+      if (report?.user.isPaid) refreshUser(report.user)
+      else if (report && checks < MAX_PAYMENT_CHECKS) timer = setTimeout(() => void load(checks + 1), PAYMENT_CHECK_MS)
     }
-    setLoading(false)
-  }
+    void load(1)
 
-  const onHome = () => {
-    router.push(URL.HOME)
-  }
+    return () => {
+      isActive = false
+      clearTimeout(timer)
+    }
+  }, [token, refreshUser])
 
   return (
-    <>
-      <WrapperPage>
-        <div className="flex h-full w-full flex-col gap-30 sm:gap-40 md:gap-60">
-          <OnboardingTop handler={onHome} />
-          {loading ? (
-            <Loader />
-          ) : (
-            <div className="flex w-full flex-grow overflow-hidden sm:flex-grow-0 sm:rounded-10 sm:bg-white">
-              <div className="flex h-full w-full flex-col">
-                <div className="w-full flex-grow p-0 sm:flex-grow-0 sm:p-30 md:p-40 lg:p-60">
-                  <div className="flex h-full w-full flex-col">
-                    <OnboardingDone reportData={reportData} />
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </WrapperPage>
-    </>
+    <WrapperPage>
+      <div className="flex h-full w-full flex-col gap-30 sm:gap-40 md:gap-60">
+        <OnboardingTop handler={() => router.push(ROUTES.HOME)} />
+        {entries ? (
+          <div className="w-full flex-grow overflow-hidden sm:flex-grow-0 sm:rounded-10 sm:bg-white sm:p-30 md:p-40 lg:p-60">
+            <OnboardingDone entries={entries} />
+          </div>
+        ) : (
+          <Loader />
+        )}
+      </div>
+    </WrapperPage>
   )
 }
 

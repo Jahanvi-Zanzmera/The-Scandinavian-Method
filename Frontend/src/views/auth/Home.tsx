@@ -1,15 +1,20 @@
 import Image from "next/image"
 import Link from "next/link"
-import React from "react"
-import { useCookies } from "react-cookie"
+import React, { useEffect, useState } from "react"
 import { MdKeyboardArrowRight } from "react-icons/md"
 
 import WrapperPage from "@/components/wrapper/WrapperPage"
-import { URL } from "@/libs/constants"
+import { useSession } from "@/contexts/SessionContext"
+import { ROUTES } from "@/libs/constants"
 import LogoWhite from "@/public/img/logo_white.svg"
 
 const Home = () => {
-  const [cookies] = useCookies(["token", "user"])
+  const { user } = useSession()
+  const [isPaid, setIsPaid] = useState(false)
+
+  // The page is rendered in advance without a session, so the payment state may only change it afterwards
+  useEffect(() => setIsPaid(user?.isPaid === true), [user])
+
   return (
     <>
       <div className="min-h-screen relative w-full">
@@ -27,7 +32,7 @@ const Home = () => {
             <div className="flex min-h-[100vh] w-full flex-col">
               <Link
                 className="absolute top-10 right-20 text-white md:top-56 md:right-56"
-                href={URL.LOGOUT}
+                href={ROUTES.LOGOUT}
               >
                 Logout
               </Link>
@@ -49,14 +54,14 @@ const Home = () => {
                   <div className="flex w-full justify-center">
                     <Link
                       href={
-                        cookies?.user?.isPaid
-                          ? URL.DASHBOARD.PROFILE
-                          : URL.ONBOARDING.BASE
+                        isPaid
+                          ? ROUTES.DASHBOARD.PROFILE
+                          : ROUTES.ONBOARDING.BASE
                       }
                       className="px-66 relative mb-22 flex h-56 w-full items-center justify-center rounded-8 bg-blue sm:w-[330px] lg:mb-0"
                     >
                       <div className="text-16 font-semibold text-white">
-                        {cookies?.user?.isPaid
+                        {isPaid
                           ? "Go to dashboard"
                           : "Start my Assessment"}
                       </div>

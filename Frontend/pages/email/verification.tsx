@@ -1,7 +1,7 @@
 import Head from "next/head"
 import React from "react"
 
-import EmailVerification from "@/src/views/auth/EmailVerification"
+import EmailVerification from "@/views/auth/EmailVerification"
 
 const RootPage = () => {
   return (

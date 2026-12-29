@@ -1,7 +1,7 @@
 import Head from "next/head"
 import React from "react"
 
-import Payment from "@/src/views/onboarding/Payment"
+import Payment from "@/views/onboarding/Payment"
 
 const RootPage = () => {
   return (

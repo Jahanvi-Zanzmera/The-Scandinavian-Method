@@ -1,7 +1,7 @@
 import Head from "next/head"
 import React from "react"
 
-import AdminLogin from "@/src/views/auth/AdminLogin"
+import AdminLogin from "@/views/auth/AdminLogin"
 
 const RootPage = () => {
   return (

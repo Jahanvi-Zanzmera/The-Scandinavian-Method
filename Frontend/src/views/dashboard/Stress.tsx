@@ -1,50 +1,51 @@
 import Image from "next/image"
-import React, { useState, useEffect } from "react"
+import React, { useEffect, useState } from "react"
 
-import { searchStressManagement } from "@/api/endPoint/stress"
+import { searchStress } from "@/api/stress"
+import Video from "@/components/media/Video"
 import Nav from "@/components/nav/Nav"
+import RichText from "@/components/RichText"
 import StressBox from "@/components/stress/StressBox"
 import WrapperDashboard from "@/components/wrapper/WrapperDashboard"
-import { useProps } from "@/contexts/PropsContext"
-import { UserStressManagementInterface } from "@/libs/interfaces"
+import { useSession } from "@/contexts/SessionContext"
+import { unique } from "@/libs/helpers"
+import { StressDetailInterface } from "@/libs/interfaces"
 import Loading from "@/public/img/loading.svg"
-import Video from "@/utils/elements/Video"
+
+const VISIBLE_STEP = 9
+
+const StressDetail = ({ detail }: { detail: StressDetailInterface }) => (
+  <div className="mb-4 rounded-lg border bg-white p-14 shadow-md">
+    <h3 className="mb-2 text-lg font-bold">{detail.title}</h3>
+    {detail.image && (
+      <div className="relative h-48 w-full">
+        <Image alt={detail.title} className="rounded-lg object-cover" src={detail.image} fill />
+      </div>
+    )}
+    {detail.video && <Video src={detail.video} />}
+    <RichText className="mt-2 text-sm text-gray-700" html={detail.description} />
+  </div>
+)
 
 const Stress = () => {
-  const { token } = useProps()
-
-  const [loading, setLoading] = useState<boolean>(false)
-  const [stressList, setStressList] = useState<UserStressManagementInterface[]>([])
-  const [visibleCount, setVisibleCount] = useState<number>(9)
+  const { token } = useSession()
+  const [details, setDetails] = useState<StressDetailInterface[]>([])
+  const [loading, setLoading] = useState(true)
+  const [visibleCount, setVisibleCount] = useState(VISIBLE_STEP)
 
   useEffect(() => {
-    getStress()
-  }, [])
-
-  const getStress = async () => {
-    setLoading(true)
-    const result = await searchStressManagement("1", "100", "", "", "", "", token)
-    if (result && result.status) {
-      setStressList(result.data)
+    const load = async () => {
+      setDetails((await searchStress({ pageNo: 1, perPage: 100 }, token))?.data ?? [])
+      setLoading(false)
     }
-    setLoading(false)
-  }
+    void load()
+  }, [token])
 
-  const uniqueCategory = []
-  stressList.forEach((element) => {
-    const isDuplicate = uniqueCategory.includes(element.categoryName)
-    if (!isDuplicate) {
-      uniqueCategory.push(element.categoryName)
-    }
-  })
-
-  const showMore = () => {
-    setVisibleCount((prevCount) => prevCount + 9)
-  }
+  const categories = unique(details.map(({ categoryName }) => categoryName))
 
   return (
     <>
-      <Nav title={"Stress management"} />
+      <Nav title="Stress management" />
       <WrapperDashboard>
         {loading ? (
           <div className="flex h-[50vh] items-center justify-center">
@@ -52,40 +53,16 @@ const Stress = () => {
           </div>
         ) : (
           <div className="flex w-full justify-center sm:py-20">
-            <div className="grid w-full max-w-6xl grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-              {uniqueCategory &&
-                uniqueCategory.slice(0, visibleCount).map((val) => {
-                  const filterData = stressList.filter((one) => one.categoryName === val)
-                  return (
-                    <div key={val}>
-                      <StressBox title={val}>
-                        {filterData.map((data) => (
-                          <div key={data.categoryId} className="mb-4 p-14 border rounded-lg shadow-md bg-white">
-                            <h3 className="text-lg font-bold mb-2">{data.title}</h3>
-                            {data.image && (
-                              <div className="relative w-full h-48">
-                                <Image
-                                  alt={"stress api"}
-                                  className="rounded-lg"
-                                  layout="fill"
-                                  objectFit="cover"
-                                  src={data.image}
-                                />
-                              </div>
-                            )}
-                            {data.video && <Video src={data.video} />}
-                            <div
-                              className="text-sm text-gray-700 mt-2"
-                              dangerouslySetInnerHTML={{ __html: data.description }}
-                            />
-                          </div>
-                        ))}
-                      </StressBox>
-                    </div>
-                  )
-                })}
-              {visibleCount < uniqueCategory.length && (
-                <button className="self-center mt-4 text-blue-500" onClick={showMore}>
+            <div className="grid w-full max-w-6xl grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-8 lg:grid-cols-3">
+              {categories.slice(0, visibleCount).map((category) => (
+                <StressBox key={category} title={category}>
+                  {details
+                    .filter(({ categoryName }) => categoryName === category)
+                    .map((detail) => <StressDetail key={detail._id} detail={detail} />)}
+                </StressBox>
+              ))}
+              {visibleCount < categories.length && (
+                <button className="mt-4 self-center text-blue-500" onClick={() => setVisibleCount(visibleCount + VISIBLE_STEP)}>
                   Show more
                 </button>
               )}

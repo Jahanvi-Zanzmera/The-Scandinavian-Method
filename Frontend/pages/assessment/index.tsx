@@ -1,7 +1,7 @@
 import Head from "next/head"
 import React from "react"
 
-import AssessmentPatient from "@/src/views/assessment/AssessmentPatient"
+import AssessmentPatient from "@/views/assessment/AssessmentPatient"
 
 const RootPage = () => {
   return (

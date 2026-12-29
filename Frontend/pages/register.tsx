@@ -1,7 +1,7 @@
 import Head from "next/head"
 import React from "react"
 
-import Register from "@/src/views/auth/Register"
+import Register from "@/views/auth/Register"
 
 const RootPage = () => {
   return (

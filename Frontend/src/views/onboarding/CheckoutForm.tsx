@@ -1,70 +1,41 @@
-import { useStripe, useElements, PaymentElement } from "@stripe/react-stripe-js"
+import { PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js"
 import { useRouter } from "next/router"
-import React, { useState } from "react"
+import React, { FormEvent, useState } from "react"
+import { toast } from "react-toastify"
 
 import AdminButtonLoading from "@/components/admin/general/AdminButtonLoading"
-import { URL } from "@/libs/constants"
+import { ROUTES } from "@/libs/constants"
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const CheckoutForm = ({ option }: { option: any }) => {
-  const [btnLoading, setBtnLoading] = useState<boolean>(false)
+/** Collects the card with Stripe Elements, so card data never reaches our own servers. */
+const CheckoutForm = ({ isOneTime }: { isOneTime: boolean }) => {
   const stripe = useStripe()
   const elements = useElements()
   const router = useRouter()
+  const [loading, setLoading] = useState(false)
 
-  const handleSubmit = async (event) => {
-    setBtnLoading(true)
-    // We don't want to let default form submission happen here,
-    // which would refresh the page.
+  const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
+    if (!stripe || !elements) return
 
-    if (!stripe || !elements) {
-      // Stripe.js has not yet loaded.
-      // Make sure to disable form submission until Stripe.js has loaded.
-      return
-    }
+    setLoading(true)
+    const { error } = isOneTime
+      ? await stripe.confirmPayment({ elements, redirect: "if_required" })
+      : await stripe.confirmSetup({ elements, redirect: "if_required" })
+    setLoading(false)
 
-    let result
-    if (option?.type === "one_time") {
-      result = await stripe.confirmPayment({
-        //`Elements` instance that was used to create the Payment Element "if_required"
-        elements,
-        redirect: "if_required"
-      })
-    } else {
-      result = await stripe.confirmSetup({
-        //`Elements` instance that was used to create the Payment Element "if_required"
-        elements,
-        redirect: "if_required"
-      })
-    }
-
-    if (result.error) {
-      // Show error to your customer (for example, payment details incomplete)
-    } else {
-      router.push(URL.REPORT)
-      // Your customer will be redirected to your `return_url`. For some payment
-      // methods like iDEAL, your customer will be redirected to an intermediate
-      // site first to authorize the payment, then redirected to the `return_url`.
-    }
-    setBtnLoading(false)
+    if (error) toast.error(error.message ?? "The payment could not be completed.")
+    else await router.push(ROUTES.REPORT)
   }
 
   return (
-    <form className="w-full" onSubmit={handleSubmit}>
+    <form className="w-full" onSubmit={onSubmit}>
       <PaymentElement />
-
-      {btnLoading ? (
+      {loading ? (
         <AdminButtonLoading />
       ) : (
-        <>
-          <button
-            className={`flex h-44 w-full cursor-pointer items-center justify-center rounded-8 bg-blue text-white sm:mt-30`}
-            disabled={!stripe}
-          >
-            Submit
-          </button>
-        </>
+        <button className="flex h-44 w-full items-center justify-center rounded-8 bg-blue text-white sm:mt-30" disabled={!stripe}>
+          Submit
+        </button>
       )}
     </form>
   )

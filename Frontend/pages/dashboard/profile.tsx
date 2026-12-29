@@ -1,10 +1,9 @@
 import Head from "next/head"
 import React from "react"
 
-import Profile from "@/src/views/dashboard/Profile"
+import Profile from "@/views/dashboard/Profile"
 
 const RootPage = () => {
-  console.log("this is root page  of profile page for paid")
   return (
     <>
       <Head>

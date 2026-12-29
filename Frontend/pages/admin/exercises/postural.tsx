@@ -1,17 +1,15 @@
 import Head from "next/head"
 import React from "react"
 
-import AdminExercisePosture from "@/src/views/admin/exercises/posture/AdminExercisePosture"
+import AdminExercises from "@/views/admin/exercises/AdminExercises"
 
-const RootPage = () => {
-  return (
-    <>
-      <Head>
-        <title>Admin postural exercises - The Scandinavian Method</title>
-      </Head>
-      <AdminExercisePosture />
-    </>
-  )
-}
+const RootPage = () => (
+  <>
+    <Head>
+      <title>Admin postural exercises - The Scandinavian Method</title>
+    </Head>
+    <AdminExercises key="Postural" categoryTitle="Postural" />
+  </>
+)
 
 export default RootPage

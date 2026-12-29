@@ -2,7 +2,7 @@ import Link from "next/link"
 import React from "react"
 import { MdKeyboardArrowLeft } from "react-icons/md"
 
-import { URL } from "@/libs/constants"
+import { ROUTES } from "@/libs/constants"
 import Logo from "@/public/img/logo.svg"
 
 const OnboardingTop = ({ handler }: { handler?: () => void }) => {
@@ -17,7 +17,7 @@ const OnboardingTop = ({ handler }: { handler?: () => void }) => {
           ""
         )}
         <div className="flex w-full justify-center">
-          <Link href={URL.HOME}>
+          <Link href={ROUTES.HOME}>
             <Logo className="h-80" />
           </Link>
         </div>

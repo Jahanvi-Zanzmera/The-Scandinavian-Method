@@ -1,7 +1,7 @@
 import Head from "next/head"
 import React from "react"
 
-import Report from "@/src/views/onboarding/Report"
+import Report from "@/views/onboarding/Report"
 
 const RootPage = () => {
   return (

@@ -11,8 +11,6 @@ export default class MyDocument extends Document {
           <link href="/manifest.json" rel="manifest" />
 
           <link href="https://fonts.googleapis.com" rel="preconnect" />
-
-          <link href="https://fonts.googleapis.com" rel="preconnect" />
           <link crossOrigin="anonymous" href="https://fonts.gstatic.com" rel="preconnect" />
           <link
             href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap"

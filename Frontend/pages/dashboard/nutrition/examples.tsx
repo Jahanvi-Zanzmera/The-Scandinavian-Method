@@ -1,7 +1,7 @@
 import Head from "next/head"
 import React from "react"
 
-import NutritionExamples from "@/src/views/dashboard/NutritionExamples"
+import NutritionExamples from "@/views/dashboard/NutritionExamples"
 
 const RootPage = () => {
   return (

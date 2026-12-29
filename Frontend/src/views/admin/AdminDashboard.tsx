@@ -1,122 +1,83 @@
-import moment from "moment"
 import React, { useEffect, useState } from "react"
 
-import Loader from "../Loader"
-
-import { revenue, status } from "@/api/endPoint/dashboard"
+import { getRevenue, getStatistics } from "@/api/dashboard"
 import AdminDashboardCard from "@/components/admin/dashboard/AdminDashboardCard"
 import NavAdmin from "@/components/nav/NavAdmin"
 import WrapperDashboard from "@/components/wrapper/WrapperDashboard"
-import { useProps } from "@/contexts/PropsContext"
-import { OptionInterface, StatusDataInterface } from "@/libs/interfaces"
+import { useSession } from "@/contexts/SessionContext"
+import { conversionRate, RevenuePeriod, revenuePeriod } from "@/domain/statistics"
+import { formatAmount } from "@/libs/helpers"
+import { OptionInterface } from "@/libs/interfaces"
+import Loader from "@/views/Loader"
+
+const PERIODS: OptionInterface<RevenuePeriod>[] = [
+  { label: "This month", value: "month" },
+  { label: "Last month", value: "last-month" },
+  { label: "Last 6 months", value: "last-6-months" },
+  { label: "Last 12 months", value: "last-12-months" }
+]
+
+const loadRevenue = async (period: RevenuePeriod, token: string) => {
+  const { startTime, endTime } = revenuePeriod(period)
+  return (await getRevenue(startTime, endTime, token))?.data ?? 0
+}
+
+const HEADING = "w-full text-24 font-bold text-grey-dark sm:text-32 md:text-40"
 
 const AdminDashboard = () => {
-  const { token } = useProps()
-
-  const [stateUsers, setStateUser] = useState<StatusDataInterface>()
-  const [statConversion, setStatConversion] = useState(0)
-  const [statRevenue, setStatRevenue] = useState(0)
-  const [statRevenueMonth, setStatRevenueMonth] = useState(0)
-  const [loading, setLoading] = useState<boolean>(false)
-
-  const [optionRevenueMonth, setOptionRevenueMonth] = useState<OptionInterface>()
-
-  const [revenueOptions] = useState<OptionInterface[]>([
-    {
-      label: "This month",
-      value: "month"
-    },
-    {
-      label: "Last month",
-      value: "last-month"
-    },
-    {
-      label: "Last 6 months",
-      value: "last-6-months"
-    },
-    {
-      label: "Last 12 months",
-      value: "last-12-months"
-    }
-  ])
+  const { token } = useSession()
+  const [users, setUsers] = useState({ total: 0, paid: 0 })
+  const [yearRevenue, setYearRevenue] = useState(0)
+  const [periodRevenue, setPeriodRevenue] = useState(0)
+  const [period, setPeriod] = useState(PERIODS[0])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    onLoad()
-    getRevenue("this-year")
-  }, [])
+    const load = async () => {
+      const [statistics, revenue] = await Promise.all([getStatistics(token), loadRevenue("this-year", token)])
+      if (statistics) setUsers({ total: statistics.data.totalUserCount, paid: statistics.data.totalPaidUserCount.length })
+      setYearRevenue(revenue)
+      setLoading(false)
+    }
+    void load()
+  }, [token])
 
   useEffect(() => {
-    getRevenue(optionRevenueMonth?.value)
-  }, [optionRevenueMonth])
-
-  const onLoad = async () => {
-    setLoading(true)
-    const result = await status(token)
-    if (result && result.status) {
-      setStateUser(result.data)
-      let conversionRate = ((result?.data?.totalPaidUserCount.length / result?.data?.totalUserCount) * 100).toFixed(2)
-      setStatConversion(parseFloat(conversionRate))
+    let isCurrent = true
+    const load = async () => {
+      const revenue = await loadRevenue(period.value, token)
+      if (isCurrent) setPeriodRevenue(revenue)
     }
-    setLoading(false)
-  }
-
-  const getRevenue = async (time: string) => {
-    setLoading(true)
-    let startTime: string = moment().startOf("month").format("X")
-    let endTime: string = moment().format("X")
-
-    if (time === "this-year") {
-      startTime = moment().startOf("year").format("X")
-    }
-    if (time === "month") {
-      startTime = moment().startOf("month").format("X")
-    }
-    if (time === "last-month") {
-      startTime = moment().subtract(1, "months").startOf("month").format("X")
-      endTime = moment().subtract(1, "months").endOf("month").format("X")
-    }
-    if (time === "last-6-months") {
-      startTime = moment().subtract(6, "months").startOf("month").format("X")
-    }
-    if (time === "last-12-months") {
-      startTime = moment().subtract(12, "months").startOf("month").format("X")
-    }
-    const result = await revenue(startTime, endTime, token)
-    if (result && result.status) {
-      time === "this-year" ? setStatRevenue(result.data) : setStatRevenueMonth(result.data)
-    }
-    setLoading(false)
-  }
+    void load()
+    return () => { isCurrent = false }
+  }, [period, token])
 
   return (
     <>
-      <NavAdmin title={"Dashboard"} />
+      <NavAdmin title="Dashboard" />
       <WrapperDashboard>
         {loading ? (
           <Loader />
         ) : (
           <div className="grid w-full grid-cols-1 gap-30 sm:gap-40 sm:p-10 md:gap-50 md:p-20 lg:gap-64">
             <div className="grid w-full grid-cols-1 gap-20 sm:gap-24">
-              <div className="w-full text-24 font-bold text-grey-dark sm:text-32 md:text-40">Statistics</div>
+              <div className={HEADING}>Statistics</div>
               <div className="grid w-full grid-cols-1 gap-16 sm:gap-24 lg:grid-cols-3">
-                <AdminDashboardCard text={"Total user count"} title={stateUsers?.totalUserCount | 0} />
-                <AdminDashboardCard text={"Paid users"} title={stateUsers?.totalPaidUserCount.length | 0} />
-                <AdminDashboardCard text={"Conversion"} title={`${statConversion}%`} />
+                <AdminDashboardCard text="Total user count" title={users.total} />
+                <AdminDashboardCard text="Paid users" title={users.paid} />
+                <AdminDashboardCard text="Conversion" title={`${conversionRate(users.paid, users.total)}%`} />
               </div>
             </div>
             <div className="grid w-full grid-cols-1 gap-20 sm:gap-24">
-              <div className="w-full text-24 font-bold text-grey-dark sm:text-32 md:text-40">Revenue</div>
+              <div className={HEADING}>Revenue</div>
               <div className="grid w-full grid-cols-1 gap-16 sm:gap-24 lg:grid-cols-2">
+                <AdminDashboardCard text="Total Revenue This Year" title={`$${formatAmount(yearRevenue)}`} />
                 <AdminDashboardCard
-                  text={"Total Revenue This Year"}
-                  title={`$${(Math.round(statRevenue) / 100).toFixed(2)}`}
-                />
-                <AdminDashboardCard
-                  handler={setOptionRevenueMonth}
-                  options={revenueOptions}
-                  text={"Monthly Revenue"}
-                  title={`$${(Math.round(statRevenueMonth) / 100).toFixed(2)}`}
-                  value={optionRevenueMonth}
+                  options={PERIODS}
+                  text="Monthly Revenue"
+                  title={`$${formatAmount(periodRevenue)}`}
+                  value={period}
+                  onSelect={setPeriod}
                 />
               </div>
             </div>

@@ -3,7 +3,7 @@ import React from "react"
 
 import Overlay from "@/components/overlay/Overlay"
 import WrapperOverlay from "@/components/wrapper/WrapperOverlay"
-import { URL } from "@/libs/constants"
+import { ROUTES } from "@/libs/constants"
 import IconNotFound from "@/public/img/notfound.svg"
 
 const NotFound = () => {
@@ -12,7 +12,7 @@ const NotFound = () => {
       <WrapperOverlay>
         <Overlay
           button={
-            <Link className="flex h-56 w-full items-center justify-center rounded-8 bg-blue text-white" href={URL.HOME}>
+            <Link className="flex h-56 w-full items-center justify-center rounded-8 bg-blue text-white" href={ROUTES.HOME}>
               Take me Home
             </Link>
           }

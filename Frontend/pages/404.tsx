@@ -1,7 +1,7 @@
 import Head from "next/head"
 import React from "react"
 
-import NotFound from "@/src/views/auth/NotFound"
+import NotFound from "@/views/auth/NotFound"
 
 const RootPage = () => {
   return (

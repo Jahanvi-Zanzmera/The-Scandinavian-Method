@@ -1,177 +1,86 @@
 import React, { useCallback, useEffect, useState } from "react"
-import { BsPlusLg } from "react-icons/bs"
+import { toast } from "react-toastify"
 
-import AdminQuestionnaireList from "./AdminQuestionnaireList"
-
-import { retrieveQuestionnaire } from "@/api/endPoint/questionAnswers"
-import {
-  listAllQuestionnaires,
-  searchQuestionnaires
-} from "@/api/endPoint/questionnaire"
-import AdminButtonSave from "@/components/admin/general/AdminButtonSave"
-import AdminDropdown from "@/components/admin/general/AdminDropdown"
-import AdminInput from "@/components/admin/general/AdminInput"
+import { deleteQuestion, getQuestion, listQuestionTitles, searchQuestions } from "@/api/questionnaire"
+import QuestionEditor from "@/components/admin/forms/QuestionEditor"
+import AdminList from "@/components/admin/general/AdminList"
+import { AdminColumn } from "@/components/admin/general/AdminTable"
 import NavAdmin from "@/components/nav/NavAdmin"
-import { Pagination } from "@/components/pagination/Pagination"
+import RichText from "@/components/RichText"
 import WrapperDashboard from "@/components/wrapper/WrapperDashboard"
-import { useProps } from "@/contexts/PropsContext"
-import { QuestionInterface, QuestionListInterface } from "@/libs/interfaces"
-import Questionnaire from "@/public/img/questionnaire.svg"
-import AddQuestion from "@/views/admin/AddQuestion"
+import { useSession } from "@/contexts/SessionContext"
+import { AdminSearchParams, PAGE_SIZE, useAdminSearch } from "@/hooks/useAdminSearch"
+import { AdminQuestionInterface, TitleInterface } from "@/libs/interfaces"
+
+const CATEGORIES = ["Body", "Mind", "Exercise", "Nutrition"]
+
+const createColumns = (page: number): AdminColumn<AdminQuestionInterface>[] => [
+  { title: "Question No", width: "w-[120px]", render: (_row, index) => String((page - 1) * PAGE_SIZE + index + 1).padStart(2, "0") },
+  { title: "Title", width: "w-[calc(100%-480px)]", render: (row) => <RichText className="text-left" html={row.title} /> },
+  { title: "Category", width: "w-[120px]", render: (row) => row.sectionName },
+  { title: "Question Type", width: "w-[120px]", render: (row) => row.questionType }
+]
 
 const AdminQuestionnaire = () => {
-  const { token } = useProps()
-  const [addQuestion, setAddQuestion] = useState(false)
-  const [allQuestion, setAllQuestion] = useState<QuestionListInterface[]>()
-  const [allQuestionDetail, setAllQuestionDetail] =
-    useState<QuestionInterface[]>()
-  const [categoryList] = useState(["Body", "Mind", "Exercise", "Nutrition"])
-  const [questionTypeList] = useState(["User Select", "User Enter"])
-  const [category, setCategory] = useState("")
-  const [searchString, setSearchString] = useState("")
-  const [perPage] = useState(10)
-  const [pageNo, setPageNo] = useState(1)
-  const [totalPages, setTotalPages] = useState(1)
-  const [total, setTotal] = useState(0)
-  const [questionId, setQuestionId] = useState("")
-  const [question, setQuestion] = useState<QuestionInterface>()
+  const { token } = useSession()
+  const [questions, setQuestions] = useState<TitleInterface[]>([])
+  const [edited, setEdited] = useState<AdminQuestionInterface | "new" | null>(null)
+
+  const loadTitles = useCallback(async () => setQuestions((await listQuestionTitles(token))?.data ?? []), [token])
 
   useEffect(() => {
-    getAllQuestionnaires()
-    search()
-  }, [pageNo, perPage])
+    void loadTitles()
+  }, [loadTitles])
 
-  useEffect(() => {
-    if (questionId) {
-      editQuestion(questionId)
-    }
-  }, [questionId])
+  const loadQuestions = useCallback(
+    ({ filter, ...params }: AdminSearchParams) => searchQuestions({ ...params, categoryType: filter }, token),
+    [token]
+  )
+  const search = useAdminSearch(loadQuestions)
 
-  useEffect(() => {
-    setPageNo(1)
-    search()
-  }, [category, searchString])
-
-  useEffect(() => {
-    getAllQuestionnaires()
-  }, [allQuestionDetail])
-
-  const editQuestion = async (id: string) => {
-    const result = await retrieveQuestionnaire(id, token)
-    if (result && result.status) {
-      setQuestion(result.data)
-      setAddQuestion(true)
-    }
-  }
-  const getAllQuestionnaires = async () => {
-    const result = await listAllQuestionnaires(token)
-    if (result && result.status) {
-      setAllQuestion(result.data)
-    }
+  const reload = () => {
+    search.reload()
+    void loadTitles()
   }
 
-  const search = async () => {
-    const result = await searchQuestionnaires(
-      pageNo.toString(),
-      perPage.toString(),
-      category === "All" ? "" : category,
-      searchString,
-      token
-    )
-    if (result && result.status) {
-      setAllQuestionDetail(result.data)
-      setTotalPages(result.totalPages)
-      setTotal(result.totalQuestions)
-    }
+  /** The list leaves out the conditional logic, so the full question is loaded for editing. */
+  const onEdit = async ({ _id }: AdminQuestionInterface) => setEdited((await getQuestion(_id, token))?.data ?? null)
+
+  const onDelete = async ({ _id }: AdminQuestionInterface) => {
+    const result = await deleteQuestion(_id, token)
+    if (!result) return
+    toast.success(result.message)
+    reload()
   }
-
-  const handleUpdate = useCallback(() => {
-    setPageNo(1)
-    search()
-  }, [])
-
-  const handlePages = useCallback((updatePage: number) => {
-    setPageNo(updatePage)
-  }, [])
-
-  const handleAddQuestion = useCallback(() => {
-    setAddQuestion(!addQuestion)
-  }, [])
 
   return (
     <>
-      <NavAdmin title={"Questionnaire"} />
+      <NavAdmin title="Questionnaire" />
       <WrapperDashboard side>
-        <div className="pb-50">
-          {addQuestion && (
-            <AddQuestion
-              allQuestion={allQuestion}
-              categoryList={categoryList}
-              handleUpdate={handleUpdate}
-              question={question}
-              questionTypeList={questionTypeList}
-              setAddQuestion={setAddQuestion}
-              setQuestion={setQuestion}
-              setQuestionId={setQuestionId}
-            />
-          )}
-
-          {!addQuestion && allQuestion?.length > 0 && (
-            <div className="flex w-full flex-col justify-center gap-16 p-20 md:p-50">
-              <div className="flex w-full flex-wrap items-center justify-between gap-10">
-                <div
-                  className="flex items-center justify-center rounded-8 bg-blue py-15 px-30 font-bold text-white"
-                  onClick={() => setAddQuestion(true)}
-                >
-                  <BsPlusLg /> &nbsp; Add New Questionnaire
-                </div>
-                <div className="flex w-auto items-center gap-10">
-                  <div className="w-auto">
-                    <AdminDropdown
-                      handler={setCategory}
-                      options={["All", ...categoryList]}
-                      placeholder={"Category Type"}
-                      value={category}
-                    />
-                  </div>
-                  <div className="w-1/3 md:w-250">
-                    <AdminInput
-                      handler={setSearchString}
-                      placeholder={"Search"}
-                      title={""}
-                      value={searchString}
-                    />
-                  </div>
-                </div>
-              </div>
-              <AdminQuestionnaireList
-                allQuestionDetail={allQuestionDetail}
-                page={pageNo}
-                setAllQuestionDetail={setAllQuestionDetail}
-                setQuestionId={setQuestionId}
-              />
-              {totalPages >= 1 && (
-                <Pagination
-                  handlePagination={handlePages}
-                  page={pageNo}
-                  perPage={perPage}
-                  total={total}
-                  totalPages={totalPages}
-                />
-              )}
-            </div>
-          )}
-          {!addQuestion && allQuestion?.length <= 0 && (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-16 px-20 text-gray-600">
-              <Questionnaire className="w-full md:w-auto" />
-              <div className="mt-40 text-32 font-bold">No questions yet</div>
-              <AdminButtonSave
-                handler={handleAddQuestion}
-                title="Add Question"
-              />
-            </div>
-          )}
-        </div>
+        {edited ? (
+          <QuestionEditor
+            categories={CATEGORIES}
+            question={edited === "new" ? undefined : edited}
+            questions={questions}
+            onSaved={() => {
+              setEdited(null)
+              reload()
+            }}
+            onClose={() => setEdited(null)}
+          />
+        ) : (
+          <AdminList
+            addTitle="Add New Question"
+            columns={createColumns(search.query.page)}
+            emptyText="No Question found"
+            filterOptions={CATEGORIES}
+            filterPlaceholder="Category Type"
+            search={search}
+            onAdd={() => setEdited("new")}
+            onDelete={onDelete}
+            onEdit={onEdit}
+          />
+        )}
       </WrapperDashboard>
     </>
   )

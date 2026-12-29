@@ -1,7 +1,7 @@
 import Head from "next/head"
 import React from "react"
 
-import Maintenance from "@/src/views/auth/Maintenance"
+import Maintenance from "@/views/auth/Maintenance"
 
 const RootPage = () => {
   return (

@@ -1,14 +1,16 @@
 import Head from "next/head"
 import React, { useEffect } from "react"
 
-import { useProps } from "@/contexts/PropsContext"
-import Login from "@/src/views/auth/Login"
+import { useSession } from "@/contexts/SessionContext"
+import Login from "@/views/auth/Login"
 
 const RootPage = () => {
-  const { onLogout } = useProps()
+  const { logout } = useSession()
 
   useEffect(() => {
-    onLogout()
+    logout()
+    // Only when the page opens: `logout` changes with every navigation
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return (

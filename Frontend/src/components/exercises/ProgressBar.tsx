@@ -1,30 +1,11 @@
-import React from 'react'
+import React from "react"
 
-const ProgressBar = ({ progress }) => {
-  return (
-    <div style={{ width: '100%', backgroundColor: '#e0e0df', borderRadius: '8px', overflow: 'hidden', position: 'relative' }}>
-      <div style={{
-        width: `${progress}%`,
-        height: '24px',
-        backgroundColor: '#084277',
-        transition: 'width 0.5s ease-in-out',
-        position: 'relative'
-      }}>
-        <span style={{
-          position: 'absolute',
-          right: '10px',
-          top: '50%',
-          transform: 'translateY(-50%)',
-          color: 'white',
-          fontWeight: 'bold'
-        }}>
-          {Math.round(progress)}%
-        </span>
-      </div>
+const ProgressBar = ({ progress }: { progress: number }) => (
+  <div className="relative w-full overflow-hidden rounded-8 bg-[#e0e0df]">
+    <div className="relative h-24 bg-blue-dark transition-[width] duration-500 ease-in-out" style={{ width: `${progress}%` }}>
+      <span className="absolute right-10 top-1/2 -translate-y-1/2 font-bold text-white">{Math.round(progress)}%</span>
     </div>
-  )
-}
+  </div>
+)
 
 export default ProgressBar
-
-

@@ -6,7 +6,7 @@ import WrapperDashboard from "@/components/wrapper/WrapperDashboard"
 const Dashboard = () => {
   return (
     <>
-      <Nav title="Welcome," greeting />
+      <Nav title="Welcome," />
       <WrapperDashboard>
         <div className="flex w-full justify-center p-20">Dashboard</div>
       </WrapperDashboard>

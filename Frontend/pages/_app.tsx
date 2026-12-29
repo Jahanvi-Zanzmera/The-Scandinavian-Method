@@ -1,45 +1,39 @@
 import { AppProps } from "next/app"
 import Head from "next/head"
-import Router from "next/router"
+import { useRouter } from "next/router"
 import React, { useEffect, useState } from "react"
 import { CookiesProvider } from "react-cookie"
-import Modal from 'react-modal' // Import Modal from react-modal
+import Modal from "react-modal"
 import { ToastContainer } from "react-toastify"
 
 import Layout from "@/components/wrapper/Layout"
-import { PropsProvider } from "@/contexts/PropsContext"
+import { SessionProvider } from "@/contexts/SessionContext"
 import "@/styles/base/base.css"
 import "@/styles/base/global.css"
 import "@/styles/base/globals.css"
 import "@/styles/base/theme.css"
 import "@/styles/css/fonts.css"
+import Loader from "@/views/Loader"
 import "react-toastify/dist/ReactToastify.css"
-import Loader from "@/src/views/Loader"
-import "@stripe/stripe-js"
 
-// Set the app element for react-modal
-Modal.setAppElement('#__next')
+Modal.setAppElement("#__next")
 
 const App = ({ Component, pageProps }: AppProps) => {
-  const [isLoader, setIsLoader] = useState<boolean>(false)
+  const { events } = useRouter()
+  const [isLoader, setIsLoader] = useState(false)
 
   useEffect(() => {
-    Router.events.on("routeChangeStart", () => {
-      setIsLoader(true)
-    })
-    Router.events.on("routeChangeComplete", () => {
-      setIsLoader(false)
-    })
-
+    const onStart = () => setIsLoader(true)
+    const onEnd = () => setIsLoader(false)
+    events.on("routeChangeStart", onStart)
+    events.on("routeChangeComplete", onEnd)
+    events.on("routeChangeError", onEnd)
     return () => {
-      Router.events.off("routeChangeStart", () => {
-        setIsLoader(true)
-      })
-      Router.events.off("routeChangeComplete", () => {
-        setIsLoader(false)
-      })
+      events.off("routeChangeStart", onStart)
+      events.off("routeChangeComplete", onEnd)
+      events.off("routeChangeError", onEnd)
     }
-  }, [])
+  }, [events])
 
   return (
     <>
@@ -50,24 +44,24 @@ const App = ({ Component, pageProps }: AppProps) => {
           name="viewport"
         />
         <meta content="#000000" name="theme-color" />
-        <meta content="The Scandivian Method" name="description" />
+        <meta content="The Scandinavian Method" name="description" />
 
-        <meta content="The Scandivian Method" property="og:title" />
-        <meta content="The Scandivian Method" property="og:description" />
+        <meta content="The Scandinavian Method" property="og:title" />
+        <meta content="The Scandinavian Method" property="og:description" />
         <meta content="" property="og:image" />
-        <meta content="The Scandivian Method" property="og:site_name" />
+        <meta content="The Scandinavian Method" property="og:site_name" />
 
-        <meta content="The Scandivian Method" name="twitter:title" />
-        <meta content="The Scandivian Method" name="twitter:description" />
+        <meta content="The Scandinavian Method" name="twitter:title" />
+        <meta content="The Scandinavian Method" name="twitter:description" />
         <meta content="" name="twitter:image" />
         <meta content="summary_large_image" name="twitter:card" />
 
         <meta content="0F13FDC1F856EEC11AEF1C1A0D9B8328" name="msvalidate.01" />
       </Head>
       <CookiesProvider>
-        <PropsProvider>
+        <SessionProvider>
           <Layout>{isLoader ? <Loader /> : <Component {...pageProps} />}</Layout>
-        </PropsProvider>
+        </SessionProvider>
       </CookiesProvider>
       <ToastContainer
         autoClose={5000}

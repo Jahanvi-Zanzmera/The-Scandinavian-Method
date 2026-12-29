@@ -15,7 +15,7 @@ const NavToggles = ({
 
   return (
     <>
-      <div className={`grid w-full grid-cols-${cols} rounded-8 bg-white p-4`}>
+      <div className={`grid w-full rounded-8 bg-white p-4 ${cols === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
         {toggles.map((toggle, key) => (
           <Link
             key={key}

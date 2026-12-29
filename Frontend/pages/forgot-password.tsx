@@ -1,7 +1,7 @@
 import Head from "next/head"
 import React from "react"
 
-import ForgotPassword from "@/src/views/auth/ForgotPassword"
+import ForgotPassword from "@/views/auth/ForgotPassword"
 
 const RootPage = () => {
   return (

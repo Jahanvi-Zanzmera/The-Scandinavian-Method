@@ -1,7 +1,7 @@
 import Head from "next/head"
 import React from "react"
 
-import AdminNutritionExamples from "@/src/views/admin/Nutrition/AdminNutritionExamples"
+import AdminNutritionExamples from "@/views/admin/AdminNutritionExamples"
 
 const RootPage = () => {
   return (

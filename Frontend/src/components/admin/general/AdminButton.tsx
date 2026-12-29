@@ -1,19 +1,20 @@
 import React from "react"
 
-const AdminButtonSave = ({ handler, title, disabled }: { handler: () => void; title?: string; disabled?: boolean }) => {
-  return (
-    <>
-      <button
-        className={`tr flex h-48 items-center justify-center rounded-8 border-1 border-blue-dark px-30 text-16 hover:bg-grey-light ${
-          disabled ? "cursor-not-allowed" : "cursor-pointer"
-        }`}
-        disabled={disabled}
-        onClick={handler}
-      >
-        {title ? title : "Save"}
-      </button>
-    </>
-  )
+interface AdminButtonProps {
+  handler: () => void
+  title: string
+  variant?: "primary" | "secondary"
 }
 
-export default AdminButtonSave
+const STYLES = {
+  primary: "bg-blue-dark text-white hover:bg-blue",
+  secondary: "border-1 border-blue-dark hover:bg-grey-light"
+}
+
+const AdminButton = ({ handler, title, variant = "secondary" }: AdminButtonProps) => (
+  <button className={`tr flex h-48 items-center justify-center rounded-8 px-30 text-16 ${STYLES[variant]}`} onClick={handler}>
+    {title}
+  </button>
+)
+
+export default AdminButton

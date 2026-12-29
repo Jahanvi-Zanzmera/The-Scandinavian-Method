@@ -1,13 +1,13 @@
 import Link from "next/link"
 import { useRouter } from "next/router"
-import React, { useState } from "react"
+import React from "react"
 import { FaClipboardList } from "react-icons/fa"
 import { FiLogOut } from "react-icons/fi"
 import { MdHome } from "react-icons/md"
 
 import NavLink from "@/components/nav/NavLink"
 import NavToggles from "@/components/nav/NavToggles"
-import { URL } from "@/libs/constants"
+import { ROUTES } from "@/libs/constants"
 import { LinkInterface, LinkNavInterface } from "@/libs/interfaces"
 import IconExercise from "@/public/img/exercise.svg"
 import Logo from "@/public/img/logo.svg"
@@ -25,69 +25,69 @@ const NavAdmin = ({
 }) => {
   const router = useRouter()
 
-  const [links] = useState<LinkNavInterface[]>([
+  const links: LinkNavInterface[] = [
     {
       icon: <MdHome className="h-22 w-22 fill-current" />,
       title: "Dashboard",
-      link: URL.ADMIN.STATISTICS
+      link: ROUTES.ADMIN.STATISTICS
     },
     {
       icon: <IconExercise className="h-24 w-24 fill-current" />,
       title: "Exercises",
-      link: URL.ADMIN.EXERCISES.GENERAL,
+      link: ROUTES.ADMIN.EXERCISES.GENERAL,
       dropdown: [
         {
           title: "Information",
-          link: URL.ADMIN.EXERCISES.INFORMATION
+          link: ROUTES.ADMIN.EXERCISES.INFORMATION
         },
         {
           title: "General",
-          link: URL.ADMIN.EXERCISES.GENERAL
+          link: ROUTES.ADMIN.EXERCISES.GENERAL
         },
         {
           title: "Postural",
-          link: URL.ADMIN.EXERCISES.POSTURAL
+          link: ROUTES.ADMIN.EXERCISES.POSTURAL
         }
       ]
     },
     {
       icon: <IconNutrition className="h-24 w-24 fill-current" />,
       title: "Nutrition",
-      link: URL.ADMIN.NUTRITION.EXAMPLES,
+      link: ROUTES.ADMIN.NUTRITION.EXAMPLES,
       dropdown: [
         {
           title: "Information",
-          link: URL.ADMIN.NUTRITION.INFORMATION
+          link: ROUTES.ADMIN.NUTRITION.INFORMATION
         },
         {
           title: "Examples",
-          link: URL.ADMIN.NUTRITION.EXAMPLES
+          link: ROUTES.ADMIN.NUTRITION.EXAMPLES
         }
       ]
     },
     {
       icon: <IconStress className="h-22 w-22 fill-current" />,
       title: "Stress",
-      link: URL.ADMIN.STRESS
+      link: ROUTES.ADMIN.STRESS
     },
     {
       icon: <FaClipboardList className="h-22 w-22 fill-current" />,
       title: "Questionnaire",
-      link: URL.ADMIN.QUESTIONNAIRE
+      link: ROUTES.ADMIN.QUESTIONNAIRE
     },
     {
       icon: <FiLogOut className="h-22 w-22 fill-current" />,
       title: "Log out",
-      link: URL.LOGOUT
+      link: ROUTES.LOGOUT
     }
-  ])
+  ]
 
   return (
     <>
       <div className="fixed top-0 left-0 bottom-0 hidden w-[300px] flex-col border-r-1 border-grey-light bg-white xl:flex">
         <Link
           className="flex h-100 w-full items-center justify-center"
-          href={URL.ADMIN.BASE}
+          href={ROUTES.ADMIN.BASE}
         >
           <Logo className="h-60" />
         </Link>
@@ -121,13 +121,6 @@ const NavAdmin = ({
             >
               {link.icon}
             </div>
-            {/* <div
-              className={`w-full text-center text-14 font-medium ${
-                router.pathname.includes(link.link) ? "text-blue" : "text-grey-med"
-              }`}
-            >
-              {link.title}
-            </div> */}
           </Link>
         ))}
       </div>

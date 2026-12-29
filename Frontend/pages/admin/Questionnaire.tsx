@@ -1,7 +1,7 @@
 import Head from "next/head"
 import React from "react"
 
-import AdminQuestionnaire from "@/src/views/admin/AdminQuestionnaire"
+import AdminQuestionnaire from "@/views/admin/AdminQuestionnaire"
 
 const RootPage = () => {
   return (
