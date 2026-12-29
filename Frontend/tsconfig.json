@@ -1,10 +1,10 @@
 {
   "compilerOptions": {
-    "target": "es5",
-    "lib": ["es6", "es2017", "dom", "dom.iterable", "esnext"],
+    "target": "es2017",
+    "lib": ["dom", "dom.iterable", "es2021"],
     "allowJs": true,
     "skipLibCheck": true,
-    "strict": false,
+    "strict": true,
     "forceConsistentCasingInFileNames": true,
     "noEmit": true,
     "esModuleInterop": true,
@@ -19,22 +19,14 @@
       "@/api/*": ["src/api/*"],
       "@/components/*": ["src/components/*"],
       "@/contexts/*": ["src/contexts/*"],
-      "@/img/*": ["public/img/*"],
+      "@/domain/*": ["src/domain/*"],
+      "@/hooks/*": ["src/hooks/*"],
       "@/libs/*": ["src/libs/*"],
       "@/public/*": ["public/*"],
-      "@/router/*": ["src/route/*"],
-      "@/styles/*": ["/public/styles/*"],
-      "@/src/*": ["src/*"],
-      "@/tests/*": ["src/tests/*"],
-      "@/utils/*": ["src/utils/*"],
+      "@/styles/*": ["public/styles/*"],
       "@/views/*": ["src/views/*"]
-    },
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ]
+    }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "pages/auth/checkAuthentication"],
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx"],
   "exclude": ["node_modules"]
 }

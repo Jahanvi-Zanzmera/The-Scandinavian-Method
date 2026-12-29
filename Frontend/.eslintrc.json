@@ -5,8 +5,16 @@
     "es2021": true,
     "jest": true
   },
-  "extends": ["plugin:react/recommended", "plugin:import/errors", "plugin:import/warnings", "plugin:import/typescript"],
-  "globals": { "JSX": "readonly" },
+  "extends": [
+    "plugin:react/recommended",
+    "plugin:import/errors",
+    "plugin:import/warnings",
+    "plugin:import/typescript",
+    "plugin:react-hooks/recommended"
+  ],
+  "globals": {
+    "JSX": "readonly"
+  },
   "parser": "@typescript-eslint/parser",
   "parserOptions": {
     "ecmaFeatures": {
@@ -15,7 +23,12 @@
     "ecmaVersion": 12,
     "sourceType": "module"
   },
-  "plugins": ["@typescript-eslint", "import", "react", "unused-imports"],
+  "plugins": [
+    "@typescript-eslint",
+    "import",
+    "react",
+    "unused-imports"
+  ],
   "rules": {
     "react/prop-types": 0,
     "react/display-name": 0,
@@ -28,19 +41,28 @@
         "multiline": "first",
         "ignoreCase": true,
         "noSortAlphabetically": false,
-        "reservedFirst": ["key", "ref"],
+        "reservedFirst": [
+          "key",
+          "ref"
+        ],
         "locale": "auto"
       }
     ],
     "import/no-unresolved": "off",
-    "import/named": "warn",
+    "import/named": "off",
     "import/namespace": "warn",
     "import/no-named-as-default": "off",
     "import/export": "warn",
     "import/order": [
       "error",
       {
-        "groups": ["builtin", "external", "parent", "sibling", "index"],
+        "groups": [
+          "builtin",
+          "external",
+          "parent",
+          "sibling",
+          "index"
+        ],
         "newlines-between": "always",
         "alphabetize": {
           "order": "asc",
@@ -51,8 +73,11 @@
     "no-unused-vars": "off",
     "unused-imports/no-unused-imports": "error",
     "@typescript-eslint/no-unused-vars": "error",
-    "@typescript-eslint/no-explicit-any": "warn",
-    "semi": ["error", "never"],
+    "@typescript-eslint/no-explicit-any": "error",
+    "semi": [
+      "error",
+      "never"
+    ],
     "no-var": 2,
     "constructor-super": 2,
     "no-class-assign": 2,
@@ -126,11 +151,47 @@
     "no-multi-spaces": 2,
     "no-multi-str": 2,
     "arrow-spacing": 2,
-    "@typescript-eslint/no-explicit-any": "error"
+    "react-hooks/exhaustive-deps": "error",
+    "react/no-danger": "error",
+    "no-console": "error",
+    "max-lines": [
+      "error",
+      300
+    ],
+    "no-restricted-properties": [
+      "error",
+      {
+        "object": "process",
+        "property": "env",
+        "message": "Read settings in src/libs/constants.ts."
+      }
+    ]
   },
   "settings": {
     "react": {
       "version": "detect"
     }
-  }
+  },
+  "ignorePatterns": [
+    "next-env.d.ts",
+    ".next"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "src/libs/constants.ts"
+      ],
+      "rules": {
+        "no-restricted-properties": "off"
+      }
+    },
+    {
+      "files": [
+        "src/components/RichText.tsx"
+      ],
+      "rules": {
+        "react/no-danger": "off"
+      }
+    }
+  ]
 }

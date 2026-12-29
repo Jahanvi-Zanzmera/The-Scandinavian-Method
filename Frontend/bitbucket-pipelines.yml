@@ -1,4 +1,4 @@
-image: node:16
+image: node:20
 
 options:
   docker: true
@@ -16,7 +16,7 @@ definitions:
         caches:
           - node
         script:
-          - npm install
+          - npm ci
           - npm run build
 
     - step: &sonar
@@ -25,20 +25,22 @@ definitions:
           - node
           - sonar
         script:
-          - npm install
+          - npm ci
           - pipe: sonarsource/sonarcloud-scan:1.4.0
             variables:
               SONAR_TOKEN: ${SONAR_TOKEN}
-              EXTRA_ARGS: '-Dsonar.sources=src -Dsonar.tests=src -Dsonar.test.inclusions="**/testing/**,**/*.spec.ts" -Dsonar.typescript.lcov.reportPaths=coverage/lcov.info'
+              EXTRA_ARGS: '-Dsonar.sources=src -Dsonar.tests=tests -Dsonar.test.inclusions="**/*.test.ts" -Dsonar.typescript.lcov.reportPaths=coverage/lcov.info'
           - pipe: sonarsource/sonarcloud-quality-gate:0.1.6
 
     - step: &lint
-        name: Lint the node package
+        name: Lint, type check and test
         caches:
           - node
         script:
-          - npm install eslint
+          - npm ci
           - npm run lint
+          - npm run typecheck
+          - npm test
 
     - step: &security
         name: Security Scan
