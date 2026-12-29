@@ -1,397 +1,90 @@
-import HttpStatusCode from "http-status-codes"
-import mongoose from "mongoose"
+import { omitBy } from "lodash"
 
-import { Request, Response } from "../interfaces/express.interface"
-import NutritionExampleService from "../services/nutrition-example.service"
-import CommonFunctions from "../utilities/common"
+import { badRequest } from "../exceptions/HttpException"
+import NutritionExampleService, { MealInput } from "../services/nutrition-example.service"
+import { asyncHandler, sendSuccess } from "../utils/http"
+import { buildSearchPipeline, readPageOptions } from "../utils/search"
+import { readMediaUpdate, uploadIfPresent } from "../utils/upload"
+import { optionalNumber, optionalString, pickStrings, requireObjectId, requireString } from "../utils/validation"
 
-const apiRetrieveNutritionExample = async (req: Request, res: Response) => {
-  try {
-    const retrieveNutritionExamplesResponse: any = await NutritionExampleService.listNutritionExample({})
-    if (Array.isArray(retrieveNutritionExamplesResponse)) {
-      return res.status(200).send({
-        status: true,
-        data: retrieveNutritionExamplesResponse,
-        message: "Nutrition example Record Fetched"
-      })
-    }
-    return res.status(500).send({
-      status: false,
-      message: "No record found"
-    })
+const MEAL_FIELDS = ["title", "ingredients", "recipe", "nutrition", "mealType"] as const
+const REQUIRED_MEAL_FIELDS = ["title", "ingredients", "recipe", "nutrition"] as const
+const isUndefined = (value: unknown) => value === undefined
 
-  } catch (error: any) {
-    return res.status(500).send({
-      status: false,
-      message: error.message
-    })
-  }
+const readMeal = (body: Record<string, unknown>): MealInput =>
+  omitBy({ ...pickStrings(body, MEAL_FIELDS), meal: optionalNumber(body, "meal") }, isUndefined)
+
+const listCategories = asyncHandler(async (_req, res) => {
+  sendSuccess(res, await NutritionExampleService.listCategories(), "Nutrition example Record Fetched")
+})
+
+const getCategory = asyncHandler(async (req, res) => {
+  sendSuccess(res, await NutritionExampleService.getCategory(requireObjectId(req.params.id)), "Nutrition example Record Fetched")
+})
+
+const createCategory = asyncHandler(async (req, res) => {
+  const categoryName = requireString(req.body, "categoryName")
+  sendSuccess(res, await NutritionExampleService.createCategory(categoryName), "Nutrition example Record Created")
+})
+
+const updateCategory = asyncHandler(async (req, res) => {
+  const id = requireObjectId(req.params.id)
+  const category = await NutritionExampleService.renameCategory(id, requireString(req.body, "categoryName"))
+  sendSuccess(res, category, "Nutrition Example Record Updated")
+})
+
+const deleteCategory = asyncHandler(async (req, res) => {
+  sendSuccess(res, await NutritionExampleService.deleteCategory(requireObjectId(req.params.id)), "Nutrition Example Record Deleted")
+})
+
+const getMeal = asyncHandler(async (req, res) => {
+  const id = requireObjectId(req.params.mealId, "mealId")
+  sendSuccess(res, await NutritionExampleService.getMeal(id), "Nutrition example Record Meal Fetched")
+})
+
+const searchMeals = asyncHandler(async (req, res) => {
+  const pipeline = buildSearchPipeline(req.query, {
+    categoryId: optionalString(req.query, "categoryId"),
+    dietType: optionalString(req.query, "dietType"),
+    meal: optionalNumber(req.query, "mealType")
+  })
+  const { docs, totalPages, totalDocs } = await NutritionExampleService.searchMeals(pipeline, readPageOptions(req.query))
+  sendSuccess(res, docs, "Meal Records retrieved", { totalPages, totalQuestions: totalDocs })
+})
+
+const createMeal = asyncHandler(async (req, res) => {
+  const categoryId = requireObjectId(req.params.id)
+  for (const field of REQUIRED_MEAL_FIELDS) requireString(req.body, field)
+  const meal = readMeal(req.body)
+  if (meal.meal === undefined) throw badRequest("'meal' has to be a numeric value")
+
+  const image = await uploadIfPresent(req, "image", "image")
+  const created = await NutritionExampleService.createMeal(categoryId, { ...meal, ...(image ? { image } : {}) })
+  sendSuccess(res, created, "Nutrition Example Meal Record Created")
+})
+
+const updateMeal = asyncHandler(async (req, res) => {
+  const categoryId = requireObjectId(req.params.id)
+  const mealId = requireObjectId(req.params.mealId, "mealId")
+  const input = omitBy({ ...readMeal(req.body), image: await readMediaUpdate(req, "image", "image") }, isUndefined)
+  const meal = await NutritionExampleService.updateMeal(mealId, categoryId, input, optionalString(req.body, "categoryName"))
+  sendSuccess(res, meal, "Nutrition Example Meal Record Updated")
+})
+
+const deleteMeal = asyncHandler(async (req, res) => {
+  const id = requireObjectId(req.params.mealId, "mealId")
+  sendSuccess(res, await NutritionExampleService.deleteMeal(id), "Nutrition Example Meal Record deleted")
+})
+
+export default {
+  listCategories,
+  getCategory,
+  createCategory,
+  updateCategory,
+  deleteCategory,
+  getMeal,
+  searchMeals,
+  createMeal,
+  updateMeal,
+  deleteMeal
 }
-
-const apiSingleRetrieveNutritionExample = async (req: Request, res: Response) => {
-  try {
-    const id: any = req.params.id?.toString()
-    const retrieveNutritionExamplesResponse: any = await NutritionExampleService.retrieveSingleNE({ _id: new mongoose.Types.ObjectId(id) })
-    if (retrieveNutritionExamplesResponse) {
-      return res.status(200).send({
-        status: true,
-        data: retrieveNutritionExamplesResponse,
-        message: "Nutrition example Record Fetched"
-      })
-    }
-    return res.status(500).send({
-      status: false,
-      message: "No record found"
-    })
-
-  } catch (error: any) {
-    return res.status(500).send({
-      status: false,
-      message: error.message
-    })
-  }
-}
-
-const apiCreateNutritionExample = async (req: Request, res: Response) => {
-  try {
-    const payload: any = req.body ? req.body : undefined
-    if (payload === undefined || !payload.categoryName) {
-      return res.status(HttpStatusCode.BAD_REQUEST).send({
-        status: false,
-        message: "Invalid Payload"
-      })
-    }
-    const createResponse = await NutritionExampleService.createNutritionExample({ categoryName: payload.categoryName })
-    return res.status(200).send({
-      status: true,
-      data: createResponse,
-      message: "Nutrition example Record Created"
-    })
-  } catch (error: any) {
-    return res.status(500).send({
-      status: false,
-      message: error.message
-    })
-  }
-}
-
-const apiAddMeal = async (req: Request, res: Response) => {
-  let statusCode = 500
-
-  try {
-    const id: any = req.params.id
-    let categoryName = ""
-    const file: any = req.files?.image
-    const title: any = req.body.title
-    const ingredients: any = req.body.ingredients
-    const recipe: any = req.body.recipe
-    const nutrition: any = req.body.nutrition
-    const meal: any = req.body.meal
-    const mealType: any = req.body.mealType
-
-    CommonFunctions.validateRequestForEmptyValues({ title, ingredients, recipe, nutrition })
-
-    if (!CommonFunctions.isNumber(meal)) {
-      statusCode = 400
-      throw new Error("'meal' has to be a numeric value")
-    }
-
-    // get nutrition example
-    let retrieveNutritionExamplesResponse: any = await NutritionExampleService.retrieveSingleNE({ _id: new mongoose.Types.ObjectId(id) })
-
-    if (!retrieveNutritionExamplesResponse) {
-      statusCode = 400
-      throw new Error(`Nutrition example does not exist with id: ${id}`)
-    }
-
-    retrieveNutritionExamplesResponse = retrieveNutritionExamplesResponse.toObject()
-
-    categoryName = retrieveNutritionExamplesResponse.categoryName
-
-    const mealObject: any = { meal, categoryName, categoryId: id }
-
-    if (file) {
-      const image = await CommonFunctions.getUploadURL(file)
-      mealObject["image"] = image
-    }
-
-    if (title) {
-      mealObject["title"] = title
-    }
-
-    if (ingredients) {
-      mealObject["ingredients"] = ingredients
-    }
-
-    if (mealType) {
-      mealObject["mealType"] = mealType
-    }
-
-    if (recipe) {
-      mealObject["recipe"] = recipe
-    }
-
-    if (nutrition) {
-      mealObject["nutrition"] = nutrition
-    }
-
-    const createResponse = await NutritionExampleService.createMeal(mealObject)
-    return res.status(200).send({
-      status: true,
-      data: createResponse,
-      message: "Nutrition Example Meal Record Created"
-    })
-  } catch (error: any) {
-    return res.status(statusCode).send({
-      status: false,
-      message: error.message
-    })
-  }
-}
-
-/**
- * @summary - Search exercises in exercise list model
- * @param req
- * @param res
- * @returns
- */
-const searchMeals = async (req: Request, res: Response) => {
-  let statusCode = 500
-
-  try {
-    const pageNo: any = Number(req.query.pageNo) || 1
-    const perPage: any = Number(req.query.perPage) || 10
-    const categoryId: any = req.query.categoryId
-    const searchString: any = req.query.searchString
-    const dietType:any = req.query.dietType
-    const mealType: any = req.query.mealType ? Number(req.query.mealType) : ""
-    const sortField: any = req.query.sortField
-    let sortOrder: any = req.query.sortOrder || "asc"
-
-    // manage sort order
-    if (sortOrder === "asc") sortOrder = 1
-    else sortOrder = -1
-
-    const payload: any = {}
-    const match: any = {}
-    const sort: any = {}
-    const arr: any = []
-    const options = { page: pageNo, limit: perPage }
-
-    // manage searh filters
-    const obj: any = {}
-    if (categoryId) obj.categoryId = categoryId
-    if (mealType) obj.meal = mealType
-    if (dietType) obj.dietType = dietType
-    if (categoryId || mealType || dietType) match["$match"] = obj
-
-    if (searchString) {
-      payload["$match"] = { $text: { $search: `${searchString}`.trim() } }
-    }
-    else {
-      payload["$match"] = obj
-    }
-
-    // manage sorting
-    if (sortField) sort["$sort"] = { [sortField]: sortOrder }
-
-    arr.push(payload)
-    if (Object.keys(match).length > 0) arr.push(match)
-    if (Object.keys(sort).length > 0) arr.push(sort)
-    console.log(arr)
-
-    const searchResponse: any = await NutritionExampleService.retrieveMealWithPaginateAggregate(arr, options)
-    return res.status(200).send({
-      status: true,
-      data: searchResponse.docs,
-      totalPages: searchResponse.totalPages,
-      totalQuestions: searchResponse.totalDocs,
-      message: "Meal Records retrieved"
-    })
-  } catch (error: any) {
-    return res.status(statusCode).send({
-      status: false,
-      message: error.message
-    })
-  }
-}
-
-const apiSingleRetrieveNutritionExampleMeal = async (req: Request, res: Response) => {
-  try {
-    const mealId: any = req.params.mealId?.toString()
-    const retrieveNutritionExamplesResponse: any = await NutritionExampleService.retrieveNutritiionMeal({ _id: new mongoose.Types.ObjectId(mealId) })
-    if (retrieveNutritionExamplesResponse) {
-      return res.status(200).send({
-        status: true,
-        data: retrieveNutritionExamplesResponse,
-        message: "Nutrition example Record Meal Fetched"
-      })
-    }
-    return res.status(500).send({
-      status: false,
-      message: "No record found"
-    })
-
-  } catch (error: any) {
-    return res.status(500).send({
-      status: false,
-      message: error.message
-    })
-  }
-}
-
-const apiRemoveMeal = async (req: Request, res: Response) => {
-  let statusCode = 500
-
-  try {
-    // const id: any = req.params.id
-    const mealId: any = req.params.mealId
-
-    const updateResponse = await NutritionExampleService.deleteNutritionMeal(mealId)
-    return res.status(200).send({
-      status: true,
-      data: updateResponse,
-      message: "Nutrition Example Meal Record deleted"
-    })
-  } catch (error: any) {
-    return res.status(statusCode).send({
-      status: false,
-      message: error.message
-    })
-  }
-}
-
-const apiUpdateNutritionExampleCategory = async (req: Request, res: Response) => {
-  try {
-    const id: any = req.params.id
-    const payload: any = req.body ? req.body : undefined
-    if (payload === undefined || !payload.categoryName) {
-      return res.status(HttpStatusCode.BAD_REQUEST).send({
-        status: false,
-        message: "Invalid Payload"
-      })
-    }
-
-    // update the nutrition example meal documents as well
-    await NutritionExampleService.findAndUpdateManyNutritionExampleMeal(id, { categoryName: payload.categoryName })
-
-    // update the nutrition example meal documents as well
-    await NutritionExampleService.findAndUpdateManyNutritionExampleMeal(id, { categoryName: payload.categoryName })
-
-    const updateResponse = await NutritionExampleService.updateNutritionExample(id, { categoryName: payload.categoryName })
-    console.log(updateResponse?.toObject())
-    return res.status(200).send({
-      status: true,
-      data: updateResponse,
-      message: "Nutrition Example Record Updated"
-    })
-  } catch (error: any) {
-    return res.status(500).send({
-      status: false,
-      message: error.message
-    })
-  }
-}
-
-const apiUpdateNutritionExampleMeal = async (req: Request, res: Response) => {
-  let statusCode = 500
-
-  try {
-    // const id: any = req.params.id
-    const mealId: any = req.params.mealId
-    const file: any = req.files?.image || req.body.image
-    const title: any = req.body.title
-    const ingredients: any = req.body.ingredients
-    const recipe: any = req.body.recipe
-    const nutrition: any = req.body.nutrition
-    const meal: any = req.body.meal
-    const mealType: any = req.body.mealType
-    const id: any = req.params.id
-    const categoryName: any = req.body.categoryName
-
-    // update category name
-    if (categoryName) {
-      await NutritionExampleService.findAndUpdateManyNutritionExampleMeal(id, { categoryName })
-
-      try {
-        await NutritionExampleService.updateNutritionExample(id, { categoryName })
-      }
-      catch (e) {
-        console.log(e)
-      }
-    }
-
-    const mealObject: any = {}
-
-    if (CommonFunctions.isNumber(meal)) {
-      mealObject["meal"] = meal
-    }
-
-    if (file && file !== "null" && !CommonFunctions.stringIsAValidUrl(file)) {
-      const image = await CommonFunctions.getUploadURL(file)
-      mealObject["image"] = image
-    }
-    else if (file === null || file === "null") {
-      mealObject["image"] = null
-    }
-
-    if (title) {
-      mealObject["title"] = title
-    }
-
-    if (ingredients) {
-      mealObject["ingredients"] = ingredients
-    }
-
-    if (recipe) {
-      mealObject["recipe"] = recipe
-    }
-
-    if (nutrition) {
-      mealObject["nutrition"] = nutrition
-    }
-
-    if (categoryName) {
-      mealObject["categoryName"] = categoryName
-    }
-
-    if (id) {
-      mealObject["categoryId"] = id
-    }
-
-    if (mealType) {
-      mealObject["mealType"] = mealType
-    }
-
-    const updateResponse = await NutritionExampleService.updateMeal(mealId, mealObject)
-    return res.status(200).send({
-      status: true,
-      data: updateResponse,
-      message: "Nutrition Example Meal Record Updated"
-    })
-  } catch (error: any) {
-    return res.status(statusCode).send({
-      status: false,
-      message: error.message
-    })
-  }
-}
-
-const apiDeleteNutritionExample = async (req: Request, res: Response) => {
-  try {
-    const id: any = req.params.id
-    const deleteResponse = await NutritionExampleService.deleteNutritionExample(id)
-    return res.status(200).send({
-      status: true,
-      data: deleteResponse,
-      message: "Nutrition Example Record Deleted"
-    })
-  } catch (error: any) {
-    return res.status(500).send({
-      status: false,
-      message: error.message
-    })
-  }
-}
-
-export default { apiRetrieveNutritionExample, apiSingleRetrieveNutritionExample, apiCreateNutritionExample, apiAddMeal, apiUpdateNutritionExampleCategory, apiUpdateNutritionExampleMeal, apiRemoveMeal, apiDeleteNutritionExample, apiSingleRetrieveNutritionExampleMeal, searchMeals }

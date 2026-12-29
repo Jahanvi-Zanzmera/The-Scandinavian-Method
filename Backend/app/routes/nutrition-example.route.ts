@@ -1,22 +1,22 @@
 import express from "express"
 
-import config from "../configurations/config"
-import NutritionExampleContorller from "../controllers/nutrition-example.controller"
-import { verifyToken } from "../middleware/auth.middleware"
-import { routeAccess } from "../middleware/routeAccess.middleware"
+import NutritionExampleController from "../controllers/nutrition-example.controller"
+import { requireAdmin, requireContentAccess } from "../middleware/auth.middleware"
+import { adminMedia } from "../middleware/upload.middleware"
 
 const router = express.Router()
-const onlyAdminPermission = config.routePermission.onlyAdmin
 
-router.get("/", NutritionExampleContorller.apiRetrieveNutritionExample as any)
-router.get("/:id", NutritionExampleContorller.apiSingleRetrieveNutritionExample as any)
-router.post("/", verifyToken as any, routeAccess(onlyAdminPermission) as any, NutritionExampleContorller.apiCreateNutritionExample as any)
-router.post("/:id/meal", verifyToken as any, routeAccess(onlyAdminPermission) as any, NutritionExampleContorller.apiAddMeal as any)
-router.get('/:id/meal/:mealId', NutritionExampleContorller.apiSingleRetrieveNutritionExampleMeal as any)
-router.get('/searchMeals/all', NutritionExampleContorller.searchMeals as any)
-router.put('/:id', verifyToken as any, routeAccess(onlyAdminPermission) as any, NutritionExampleContorller.apiUpdateNutritionExampleCategory as any)
-router.put('/:id/meal/:mealId', verifyToken as any, routeAccess(onlyAdminPermission) as any, NutritionExampleContorller.apiUpdateNutritionExampleMeal as any)
-router.delete('/:id/meal/:mealId', verifyToken as any, routeAccess(onlyAdminPermission) as any, NutritionExampleContorller.apiRemoveMeal as any)
-router.delete("/:id", verifyToken as any, routeAccess(onlyAdminPermission) as any, NutritionExampleContorller.apiDeleteNutritionExample as any)
+router.get("/searchMeals/all", requireContentAccess, NutritionExampleController.searchMeals)
 
-export = router
+router.get("/", requireContentAccess, NutritionExampleController.listCategories)
+router.post("/", requireAdmin, NutritionExampleController.createCategory)
+router.get("/:id", requireContentAccess, NutritionExampleController.getCategory)
+router.put("/:id", requireAdmin, NutritionExampleController.updateCategory)
+router.delete("/:id", requireAdmin, NutritionExampleController.deleteCategory)
+
+router.post("/:id/meal", requireAdmin, adminMedia, NutritionExampleController.createMeal)
+router.get("/:id/meal/:mealId", requireContentAccess, NutritionExampleController.getMeal)
+router.put("/:id/meal/:mealId", requireAdmin, adminMedia, NutritionExampleController.updateMeal)
+router.delete("/:id/meal/:mealId", requireAdmin, NutritionExampleController.deleteMeal)
+
+export default router

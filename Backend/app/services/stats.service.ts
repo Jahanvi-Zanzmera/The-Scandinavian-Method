@@ -1,44 +1,19 @@
-import { FilterQuery } from "mongoose"
-
-import { UserDocument } from "../interfaces/user.interface"
-import { UserFinancialDocument } from "../interfaces/userFinancial.interface"
+import stripe from "../configurations/stripe"
 import User from "../models/user.model"
 import UserFinancial from "../models/userFinancial.model"
 
+const countUsers = async () => await User.countDocuments({ isDeleted: false })
 
-/**
- * Used to find the total users
- * @param query
- * @returns UserDocument | null
- */
-const retrieveTotalUserCount = async (query: FilterQuery<UserDocument>): Promise<UserDocument | undefined> => {
-    try {
-        const result: any = await User.countDocuments(query).exec()
-        if (result) {
-            return result
-        }
-        throw new Error(`Sorry some errors occurred while retriving user count`)
-    } catch (error: any) {
-        throw new Error(error.message)
-    }
+/** Returns one id per paying user. The dashboard shows the number of entries. */
+const listPaidUserIds = async () => await UserFinancial.distinct("userId")
+
+/** Adds up all payouts in the period, in the smallest currency unit. */
+const sumPayouts = async (startTime: number, endTime: number) => {
+  let total = 0
+  for await (const payout of stripe.payouts.list({ created: { gte: startTime, lte: endTime }, limit: 100 })) {
+    total += payout.amount
+  }
+  return total
 }
 
-/**
- * Used to get a number of paid users
- * @param query
- * @returns UserFinancialDocument | null
- */
- const retrievePaidUserCount = async (query: any): Promise<UserFinancialDocument | undefined> => {
-    try {
-        const result: any = await UserFinancial.find().distinct(query).exec()
-        if (result) {
-            return result
-        }
-        throw new Error(`Sorry some errors occurred while retriving paid user count`)
-    } catch (error: any) {
-        throw new Error(error.message)
-    }
-}
-
-
-export default { retrieveTotalUserCount, retrievePaidUserCount }
+export default { countUsers, listPaidUserIds, sumPayouts }

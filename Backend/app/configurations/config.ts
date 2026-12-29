@@ -1,106 +1,85 @@
 import path from "path"
 
 import * as dotenv from "dotenv"
+
 dotenv.config({ path: path.join(__dirname, "../../.env") })
 
-const MONGO_OPTIONS = {
-  useNewUrlParser: true,
-  useFindAndModify: true,
-  useUnifiedTopology: true,
-  useCreateIndex: true
+const env = (name: string, fallback = "") => process.env[name] || fallback
+
+const isLocalHost = (host: string) => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)
+
+/** Hostnames are configured without a scheme. Everything except localhost is served over HTTPS. */
+const toOrigin = (host: string) => (host ? `${isLocalHost(host) ? "http" : "https"}://${host}` : "")
+
+const mongoUrl = () => {
+  const username = env("MONGO_USERNAME")
+  const password = env("MONGO_PASSWORD")
+  const host = env("MONGO_URL")
+  return username && password ? `mongodb://${username}:${password}@${host}` : host
 }
 
-const MONGO_USERNAME = process.env.MONGO_USERNAME || ''
-const MONGO_PASSWORD = process.env.MONGO_PASSWORD || ''
-const MONGO_HOST = process.env.MONGO_URL || ''
-const PROGRESS_QUESTION_LINK = process.env.PROGRESS_QUESTION_LINK || ''
-
-const MONGO = {
-  host: MONGO_HOST,
-  username: MONGO_USERNAME,
-  password: MONGO_PASSWORD,
-  options: MONGO_OPTIONS,
-  url:
-    MONGO_USERNAME !== "" && MONGO_PASSWORD !== ""
-      ? `mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@${MONGO_HOST}`
-      : `${MONGO_HOST}`
-}
-
-const SERVER_HOSTNAME = process.env.SERVER_HOSTNAME || "localhost"
-const SERVER_PORT = process.env.SERVER_PORT || 5000
-
-const SERVER = {
-  hostname: SERVER_HOSTNAME,
-  port: SERVER_PORT
-}
-
-const JWT = {
-  accessTokenPrivateKey: process.env.ACCESS_TOKEN_SECRET || "secret",
-  accessTokenExpiresIn: process.env.ACCESS_TOKEN_LIFE,
-  refreshTokenPrivateKey: process.env.REFRESH_TOKEN_SECRET || "secret",
-  refreshTokenExpiresIn: process.env.REFRESH_TOKEN_LIFE
-}
-
-// const SMTP_CONFIGURATION = {
-//   SMTP_HOST: process.env.SMTP_HOST || "",
-//   SMTP_PORT: process.env.SMTP_PORT || "2525",
-//   SMTP_USERNAME: process.env.SMTP_USERNAME || "",
-//   SMTP_PASSWORD: process.env.SMTP_PASSWORD || "",
-//   EMAIL_FROM: process.env.MAIL_FROM || ""
-// }
-
-// const GOOGLE_OAUTH_CREDENTIALS = {
-//   CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
-//   CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
-//   AUTH_REDIRECT_URL: process.env.GOOGLE_OAUTH_REDIRECT_URL
-// }
-
-// const aws_parameters = {
-//   accessKeyId: process.env.ACCESS_KEY_ID,
-//   secretAccessKey: process.env.SECRET_ACCESS_KEY,
-//   bucket: process.env.BUCKET,
-//   root_folder: process.env.BUCKET_APP_ROOT_FOLDER || ""
-// }
-
-const sendGrid = {
-  API_KEY: process.env.SENDGRID_API_KEY || "",
-  FROM_EMAIL: process.env.SENDGRID_FROM_EMAIL || "",
-  VERIFY_ADMIN_TEMPLATE: process.env.SENDGRID_VERIFY_ADMIN_TEMPLATE || ""
-}
-
-// const sendSendbird = {
-//   APPLICATION_ID: process.env.SENDBIRD_APPLICATION_ID || "",
-//   API_TOKEN: process.env.SENDBIRD_API_TOKEN || ""
-// }
-// const ellingsenxMongoUrl = process.env.ELLINGSEN_MONGO_URL || ""
-
-// const TOKEN_ISSUER = process.env.TOKEN_ISSUER || ""
-
-const routePermission = {
-  onlyAdmin: ["admin"],
-  onlyUser: ["user"]
-}
-
-const STRIPE = {
-  API_SECRET: `${process.env.STRIPE_API_SECRET}` || "",
-  API_ENV: `${process.env.STRIPE_API_ENVIRONMENT}` || "",
-  API_VERSION: `${process.env.STRIPE_API_VERSION}` || "",
-  WEBHOOK_ENDPOINT_SECRET: process.env.WEBHOOK_ENDPOINT_SECRET || ""
-}
-const redis = {
-  REDIS_PASSWORD: `${process.env.REDIS_PASSWORD}` || "",
-  REDIS_URL: `${process.env.REDIS_URL}` || "",
-  REDIS_PORT: `${process.env.REDIS_PORT}` || "",
-}
 const config = {
-  server: SERVER,
-  mongo: MONGO,
-  sendGrid,
-  jwt: JWT,
-  routePermission,
-  stripe: STRIPE,
-  redis,
-  PROGRESS_QUESTION_LINK
+  environment: env("NODE_ENV", "development"),
+  server: {
+    port: Number(env("SERVER_PORT", "5000")),
+    publicUrl: env("API_PUBLIC_URL").replace(/\/$/, ""),
+    /** Number of reverse proxies in front of the API. Needed for correct client IPs in rate limiting. */
+    trustProxy: Number(env("TRUST_PROXY", "0"))
+  },
+  clients: {
+    app: toOrigin(env("FRONTEND_HOSTNAME")),
+    admin: toOrigin(env("ADMIN_DASHBOARD_HOSTNAME"))
+  },
+  mongo: { url: mongoUrl() },
+  jwt: {
+    secret: env("JWT_SECRET"),
+    adminExpiresIn: env("ACCESS_TOKEN_LIFE", "1d"),
+    patientExpiresIn: "14d"
+  },
+  sendGrid: {
+    apiKey: env("SENDGRID_API_KEY"),
+    from: { email: env("SENDGRID_FROM_EMAIL"), name: "Cure Migraine" }
+  },
+  stripe: {
+    secret: env("STRIPE_API_SECRET"),
+    apiVersion: env("STRIPE_API_VERSION", "2022-08-01"),
+    webhookSecret: env("WEBHOOK_ENDPOINT_SECRET")
+  },
+  s3: {
+    accessKeyId: env("ACCESS_KEY_ID"),
+    secretAccessKey: env("SECRET_ACCESS_KEY"),
+    bucket: env("BUCKET"),
+    region: "us-east-1"
+  },
+  oauth: {
+    google: { clientID: env("GOOGLECLIENTID"), clientSecret: env("GOOGLECLIENTSECRET") },
+    facebook: { clientID: env("FACEBOOK_APP_ID"), clientSecret: env("FACEBOOK_APP_SECRET") }
+  }
+}
+
+const MIN_SECRET_LENGTH = 32
+
+/** Fails fast at startup instead of running with insecure or missing settings. */
+export const assertValidConfig = () => {
+  const required: Record<string, string> = {
+    MONGO_URL: config.mongo.url,
+    JWT_SECRET: config.jwt.secret,
+    API_PUBLIC_URL: config.server.publicUrl,
+    FRONTEND_HOSTNAME: config.clients.app,
+    ADMIN_DASHBOARD_HOSTNAME: config.clients.admin,
+    SENDGRID_API_KEY: config.sendGrid.apiKey,
+    SENDGRID_FROM_EMAIL: config.sendGrid.from.email,
+    STRIPE_API_SECRET: config.stripe.secret,
+    WEBHOOK_ENDPOINT_SECRET: config.stripe.webhookSecret,
+    BUCKET: config.s3.bucket
+  }
+  const missing = Object.keys(required).filter((name) => !required[name])
+  if (missing.length > 0) {
+    throw new Error(`Missing required environment variables: ${missing.join(", ")}`)
+  }
+  if (config.jwt.secret.length < MIN_SECRET_LENGTH || config.jwt.secret.includes("-----BEGIN")) {
+    throw new Error(`JWT_SECRET must be a random string of at least ${MIN_SECRET_LENGTH} characters, not a PEM key`)
+  }
 }
 
 export default config

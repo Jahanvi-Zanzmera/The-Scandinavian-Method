@@ -1,16 +1,17 @@
 import express from "express"
 
-import StripeContorller from "../controllers/stripe.controller"
-import { requireUserToLogin } from "../middleware/routeAccess.middleware"
+import StripeController from "../controllers/stripe.controller"
+import { requirePatient } from "../middleware/auth.middleware"
 
 const router = express.Router()
 
-router.get("/", StripeContorller.getAllProductsAndPlans as any)
-router.post("/createSubscription", requireUserToLogin, StripeContorller.createSubscription as any)
-router.post("/upgradeSubscription", requireUserToLogin, StripeContorller.upgradeSubscription as any)
-router.post("/unsubscribe", requireUserToLogin, StripeContorller.unsubscribeUser as any)
-router.post("/charge", requireUserToLogin, StripeContorller.chargeCard as any)
-//router.post("/webhook", express.raw({ type: "*/*" }), StripeContorller.stripeWebhook as any)
-router.post("/checkout", requireUserToLogin, StripeContorller.checkout as any)
+router.get("/", StripeController.listProducts)
 
-export = router
+router.use(requirePatient)
+router.post("/createSubscription", StripeController.createSubscription)
+router.post("/upgradeSubscription", StripeController.upgradeSubscription)
+router.post("/unsubscribe", StripeController.unsubscribe)
+router.post("/charge", StripeController.chargeCard)
+router.post("/checkout", StripeController.checkout)
+
+export default router

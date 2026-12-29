@@ -1,9 +1,12 @@
 import express from "express"
 
+import StatsController from "../controllers/stats.controller"
+import { requireAdmin } from "../middleware/auth.middleware"
+
 const router = express.Router()
-import StatsContorller from "../controllers/stats.controller"
 
-router.get("/", StatsContorller.apiGetUserInfo as any)
-router.get("/getRevenueInfo", StatsContorller.apiGetRevenueInfo as any)
+router.use(requireAdmin)
+router.get("/", StatsController.getUserInfo)
+router.get("/getRevenueInfo", StatsController.getRevenueInfo)
 
-export = router
+export default router

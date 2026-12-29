@@ -1,98 +1,52 @@
-import { FilterQuery, UpdateQuery } from "mongoose"
-
-import { UserDocument } from "../interfaces/user.interface"
-import Token from "../models/token.model"
+import { collectMissingBmi } from "../domain/assessment"
+import HttpException, { badRequest, orNotFound } from "../exceptions/HttpException"
+import { User as UserFields, UserDocument } from "../interfaces/user.interface"
+import Questionnaire from "../models/questionnaire.model"
 import User from "../models/user.model"
 
+export type ProfileInput = Partial<Pick<UserFields, "firstName" | "lastName" | "age">>
+export type AdminInput = Partial<Pick<UserFields, "email" | "password" | "firstName" | "lastName" | "isVerified">>
 
-/**
- * Used to create user record in DB
- *
- * @param payload
- * @returns Object | null
- */
-const createUser = async (payload: any) => {
-    try {
-        const user = await User.create(payload)
-        if (user) {
-            return user
-        }
-        throw new Error(`Sorry some errors occurred while creating user`)
-    } catch (error: any) {
-        throw new Error(error)
-    }
+const NOT_FOUND = "User details not found"
+const ADMIN = { role: "admin" }
+
+const findById = async (id: string): Promise<UserDocument> => orNotFound(await User.findById(id), NOT_FOUND)
+
+/** Returns the user after copying newly answered body measurements to the profile. */
+const getProfile = async (id: string): Promise<UserDocument> => {
+  const user = await findById(id)
+  if (user.role === "admin") return user
+
+  const bodyQuestion = await Questionnaire.findOne({ title: { $regex: "height" } })
+  const updates = bodyQuestion ? collectMissingBmi(user.toObject(), String(bodyQuestion._id)) : {}
+  if (Object.keys(updates).length === 0) return user
+  return orNotFound(await User.findByIdAndUpdate(id, { $set: updates }, { new: true }), NOT_FOUND)
 }
 
-/**
- * Used to update user details by userId
- *
- * @param userId
- * @param payload
- * @returns UserDocument | null
- */
-const updateUser = async (userId: string, payload: UpdateQuery<UserDocument>): Promise<UserDocument | null> => {
-    try {
-        const user: any = await User.findByIdAndUpdate(userId, payload, { new: true })
-        if (user) {
-            return user
-        }
-        throw new Error(`User details not found`)
-    } catch (error: any) {
-        throw new Error(error)
-    }
+const updateProfile = async (id: string, input: ProfileInput): Promise<UserDocument> =>
+  orNotFound(await User.findByIdAndUpdate(id, { $set: input }, { new: true, runValidators: true }), NOT_FOUND)
+
+const assertEmailIsFree = async (email: string) => {
+  if (await User.exists({ email })) throw badRequest(`The email address ${email} already exists.`)
 }
 
-/**
- * Used to delete user record from DB
- * @param userId
- * @returns
- */
-const deleteUser = async (userId: string) => {
-    try {
-        const user = await User.findByIdAndDelete(userId)
-        return user
-    } catch (error: any) {
-        throw new Error(error)
-    }
+const createAdmin = async (input: AdminInput & { email: string, password: string }) => {
+  await assertEmailIsFree(input.email)
+  return await User.create({ ...input, role: "admin" })
 }
 
-/**
- * Used to find user by providing filter query
- * @param query
- * @returns UserDocument | null
- */
-const findUser = async (query: FilterQuery<UserDocument>): Promise<UserDocument | undefined> => {
-    try {
-        const user: any = await User.findOne(query).exec()
-        return user
-    } catch (error: any) {
-        throw new Error(error.message)
-    }
+const getAdmin = async (id: string) => orNotFound(await User.findOne({ _id: id, ...ADMIN }))
+
+/** Saves through the document, so that a new password is hashed. */
+const updateAdmin = async (id: string, input: AdminInput) => {
+  const admin = await getAdmin(id)
+  Object.assign(admin, input)
+  return await admin.save()
 }
 
-/**
- * Used to find token by providing filter query
- * @param query
- * @returns any | null
- */
-const findToken = async (query: any): Promise<any | undefined> => {
-    try {
-        const user: any = await Token.findOne(query).exec()
-        return user
-    } catch (error: any) {
-        throw new Error(error.message)
-    }
+const deleteAdmin = async (id: string, currentAdminId: string) => {
+  if (id === currentAdminId) throw new HttpException(409, "You cannot delete your own account")
+  return orNotFound(await User.findOneAndDelete({ _id: id, ...ADMIN }))
 }
 
-
-const findUserWithQuestionnaireAnswers = async (query: any, questionnaireAnswersId: any) => {
-    try {
-        let queAnsId = `questionnaireAnswers.${questionnaireAnswersId}`
-        const user: any = await User.findOne(query, { [queAnsId]: 1 }).exec()
-        return user
-    } catch (error: any) {
-        throw new Error(error.message)
-    }
-}
-
-export default { createUser, updateUser, deleteUser, findUser, findToken, findUserWithQuestionnaireAnswers }
+export default { findById, getProfile, updateProfile, assertEmailIsFree, createAdmin, getAdmin, updateAdmin, deleteAdmin }

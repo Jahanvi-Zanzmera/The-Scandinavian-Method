@@ -1,73 +1,18 @@
-import { Request, Response} from 'express'
-import Stripe from "stripe"
-
+import { badRequest } from "../exceptions/HttpException"
 import StatsService from "../services/stats.service"
-import CommonFunctions from "../utilities/common"
+import { asyncHandler, sendSuccess } from "../utils/http"
+import { optionalNumber } from "../utils/validation"
 
-const stripe = new Stripe(process.env.STRIPE_API_SECRET || "", { apiVersion: '2022-08-01' })
+const getUserInfo = asyncHandler(async (_req, res) => {
+  const [totalUserCount, totalPaidUserCount] = await Promise.all([StatsService.countUsers(), StatsService.listPaidUserIds()])
+  sendSuccess(res, { totalUserCount, totalPaidUserCount }, "Record Fetched")
+})
 
-/**
- * @summary - Get total user count
- * @param req
- * @param res
- * @returns
- */
- const apiGetUserInfo = async (req: Request, res: Response) => {
-    try {
-        const totalUserCount = await StatsService.retrieveTotalUserCount({ isDeleted: false })
-        const totalPaidUserCount = await StatsService.retrievePaidUserCount("userId")
+const getRevenueInfo = asyncHandler(async (req, res) => {
+  const startTime = optionalNumber(req.query, "startTime")
+  const endTime = optionalNumber(req.query, "endTime")
+  if (startTime === undefined || endTime === undefined) throw badRequest("startTime and endTime are required")
+  sendSuccess(res, await StatsService.sumPayouts(startTime, endTime), "Fetched")
+})
 
-        return res.status(200).send({
-            status: true,
-            data: { totalUserCount, totalPaidUserCount },
-            message: "Record Fetched"
-        })
-    } catch (error: any) {
-        return res.status(500).send({
-            status: false,
-            message: error.message
-        })
-    }
-}
-
-/**
- * @summary - Fetch total payouts for a period of time
- * @param req
- * @param res
- * @returns
- */
-const apiGetRevenueInfo = async (req: Request, res: Response) => {
-    try {
-        const startTime: any = req.query.startTime
-        const endTime: any = req.query.endTime
-
-        CommonFunctions.validateRequestForEmptyValues({ startTime, endTime })
-
-        const payouts: any = await stripe.payouts.list({
-            created: { gte: Number(startTime), lte: Number(endTime) } as any,
-            limit: 100 // Maximum limit (10 is default)
-        })
-        if (!Array.isArray(payouts.data) || payouts.data.length === 0) {
-            return res.status(200).send({
-                status: true,
-                data: 0,
-                message: "Fetched"
-            })
-        }
-
-        const amountTotal = payouts.data.reduce((a: any, b: any) => ({ amount: a.amount + b.amount })).amount
-
-        return res.status(200).send({
-            status: true,
-            data: amountTotal,
-            message: "Fetched"
-        })
-    } catch (error: any) {
-        return res.status(500).send({
-            status: false,
-            message: error.message
-        })
-    }
-}
-
-export default { apiGetUserInfo, apiGetRevenueInfo }
+export default { getUserInfo, getRevenueInfo }

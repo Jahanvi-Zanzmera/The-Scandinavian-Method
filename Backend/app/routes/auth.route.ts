@@ -1,27 +1,32 @@
-import express from "express"
-import passport from "passport"
+import express, { RequestHandler } from "express"
 
+import config from "../configurations/config"
+import passport from "../configurations/passport"
 import AuthController from "../controllers/auth.controller"
-import checkEmailNotExists from "../middleware/checkEmailNotExists"
-import comparePassword from "../middleware/comparePassword"
+import { notFound } from "../exceptions/HttpException"
+import { accountLimiter, authLimiter } from "../middleware/rateLimit.middleware"
+
 const router = express.Router()
 
-router.post("/adminLogin", checkEmailNotExists as any, comparePassword as any, AuthController.apiAdminLogin)
-router.post("/resendAdminLogin", checkEmailNotExists as any, AuthController.resendApiAdminLogin)
-router.get("/checkAuthentication/:email/:loginSecure", AuthController.apiCheckAuthentication)
+const onlyIfConfigured = (provider: "google" | "facebook"): RequestHandler => (_req, _res, next) => {
+  const { clientID, clientSecret } = config.oauth[provider]
+  next(clientID && clientSecret ? undefined : notFound(`${provider} login is not available`))
+}
 
-// patient auth
-router.post("/register", AuthController.register)
-router.post('/login', AuthController.login)
-router.post('/forgot-password', AuthController.forgetPassword)
-router.post('/reset-password/:token', AuthController.resetPassword)
-router.post('/facebook', passport.authenticate('facebookToken', { session: false }), AuthController.facebookOAuth)
-router.get('/google', passport.authenticate('google', { scope: ['profile','email'] }))
-router.get('/googleRedirect', passport.authenticate('google', { scope: ['profile','email'] }))
-router.get('/verify/:token', AuthController.verifyRegistrationToken)
-router.get('/googleRedirect', passport.authenticate('google'), (_req, res) => {
-    // will redirect once the request has been handled
-    res.redirect(`http://${process.env.FRONTEND_HOSTNAME}/`)
-})
+router.use(authLimiter)
 
-export = router
+router.post("/adminLogin", accountLimiter, AuthController.startAdminLogin)
+router.post("/resendAdminLogin", accountLimiter, AuthController.resendAdminLogin)
+router.get("/checkAuthentication/:email/:loginSecure", AuthController.completeAdminLogin)
+
+router.post("/register", accountLimiter, AuthController.register)
+router.get("/verify/:token", AuthController.verifyEmail)
+router.post("/login", accountLimiter, AuthController.login)
+router.post("/forgot-password", accountLimiter, AuthController.forgotPassword)
+router.post("/reset-password/:token", accountLimiter, AuthController.resetPassword)
+
+router.post("/facebook", onlyIfConfigured("facebook"), passport.authenticate("facebookToken", { session: false }), AuthController.facebookLogin)
+router.get("/google", onlyIfConfigured("google"), passport.authenticate("google", { scope: ["profile", "email"], session: false }))
+router.get("/googleRedirect", onlyIfConfigured("google"), passport.authenticate("google", { session: false }), AuthController.googleLogin)
+
+export default router

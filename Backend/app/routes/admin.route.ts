@@ -1,14 +1,14 @@
 import express from "express"
 
 import AdminController from "../controllers/admin.controller"
-import checkEmailExists from "../middleware/checkEmailExists"
+import { requireAdmin } from "../middleware/auth.middleware"
 
 const router = express.Router()
 
-router.get("/getAdmin/:id", AdminController.apiGetAdmin)
-router.put("/createAdmin", checkEmailExists as any, AdminController.apiCreateAdmin)
-router.post("/updateAdmin/:id", AdminController.apiUpdateAdmin)
-router.delete("/deleteAdmin/:id", AdminController.apiDeleteAdmin)
+router.use(requireAdmin)
+router.get("/getAdmin/:id", AdminController.getAdmin)
+router.put("/createAdmin", AdminController.createAdmin)
+router.post("/updateAdmin/:id", AdminController.updateAdmin)
+router.delete("/deleteAdmin/:id", AdminController.deleteAdmin)
 
-
-export = router
+export default router

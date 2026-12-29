@@ -1,16 +1,17 @@
 import express from "express"
 
-import ProgramContorller from "../controllers/program.controller"
-import { requireUserToLogin } from "../middleware/routeAccess.middleware"
+import ProgramController from "../controllers/program.controller"
+import { requirePaidPatient } from "../middleware/auth.middleware"
 
 const router = express.Router()
 
-// router.get("/", requireUserToLogin, ProgramContorller.apiGetUserExercisProgram)
-router.get([ "/general", "/postural"], requireUserToLogin, ProgramContorller.apiGetUserGeneralPosturalExerciseProgram)
-router.get(["/","/dayexerciselist"], requireUserToLogin, ProgramContorller.apiGetBothUserGeneralPosturalExerciseProgram)
-router.get("/pendingExercises", requireUserToLogin, ProgramContorller.apiGetUserNotCompletedExercisProgram)
-router.put("/:id/status/:templateId", requireUserToLogin, ProgramContorller.apiChangeUserExerciseStatus)
-router.put("/:templateId/exercise/:exerciseId", requireUserToLogin, ProgramContorller.apiUpdateProgram)
-router.get("/report", requireUserToLogin, ProgramContorller.apiGetReportBlock)
+router.use(requirePaidPatient)
+router.get(["/", "/dayexerciselist"], ProgramController.getCombinedProgram)
+router.get("/general", ProgramController.getProgram("general"))
+router.get("/postural", ProgramController.getProgram("postural"))
+router.get("/pendingExercises", ProgramController.getPendingExercises)
+router.get("/report", ProgramController.getReport)
+router.put("/:id/status/:templateId", ProgramController.setExerciseStatus)
+router.put("/:templateId/exercise/:exerciseId", ProgramController.completeExercise)
 
-export = router
+export default router

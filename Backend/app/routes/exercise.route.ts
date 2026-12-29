@@ -1,33 +1,28 @@
 import express from "express"
 
-import config from "../configurations/config"
-import ExerciseContorller from "../controllers/exercise.controller"
-import { verifyToken } from "../middleware/auth.middleware"
-import { routeAccess } from "../middleware/routeAccess.middleware"
+import ExerciseController from "../controllers/exercise.controller"
+import { requireAdmin, requireContentAccess } from "../middleware/auth.middleware"
+import { adminMedia } from "../middleware/upload.middleware"
 
 const router = express.Router()
-const onlyAdminPermission = config.routePermission.onlyAdmin
 
-router.get("/listExercises", ExerciseContorller.apiListExercises as any)
-// router.get("/updateMany", ExerciseContorller.apiUpdateMany as any)
-router.get("/retrieveExercise/:id", ExerciseContorller.apiRetrieveExercise as any)
-router.get("/retrieveExerciseByTitle/:title", ExerciseContorller.apiRetrieveExerciseByTitle as any)
-router.post("/createExercise", verifyToken as any, routeAccess(onlyAdminPermission) as any, ExerciseContorller.apiCreateExercise as any)
-// router.post("/test-upload", ExerciseContorller.apiUploadVideoTest as any)
-router.put("/updateExercise/:id", verifyToken as any, routeAccess(onlyAdminPermission) as any, ExerciseContorller.apiUpdateExercise as any)
-router.delete("/deleteExercise/:id", verifyToken as any, routeAccess(onlyAdminPermission) as any, ExerciseContorller.apiDeleteExercise as any)
+router.get("/listExercises", requireContentAccess, ExerciseController.listCategories)
+router.get("/retrieveExercise/:id", requireContentAccess, ExerciseController.getCategory)
+router.get("/retrieveExerciseByTitle/:title", requireContentAccess, ExerciseController.getTagsByTitle)
+router.post("/createExercise", requireAdmin, ExerciseController.createCategory)
+router.put("/updateExercise/:id", requireAdmin, ExerciseController.updateCategory)
+router.delete("/deleteExercise/:id", requireAdmin, ExerciseController.deleteCategory)
 
-router.post("/exerciseList", ExerciseContorller.apiAddNewExercisesToExerciseList)
-// router.get("/exerciseList", verifyToken as any, routeAccess(onlyAdminPermission) as any, ExerciseContorller.apiGetExerciseList)
-router.get("/exerciseList/:id", ExerciseContorller.apiGetSingleExerciseItem)
-router.get("/exerciseListByTagId/:tagId", ExerciseContorller.apiGetExerciseListByTagId)
-router.put("/exerciseList/:id", ExerciseContorller.apiUpdateExerciseList)
-router.delete("/exerciseList/:id", verifyToken as any, routeAccess(onlyAdminPermission) as any, ExerciseContorller.apiDeleteExerciseListItem)
-router.get("/searchExerciseList", ExerciseContorller.searchExerciseList as any)
-router.get("/getExerciseListDays/:exerciseParentId", ExerciseContorller.apiGetExerciseListDays as any)
+router.get("/searchExerciseList", requireContentAccess, ExerciseController.search)
+router.get("/exerciseListByTagId/:tagId", requireContentAccess, ExerciseController.listByTag)
+router.get("/getExerciseListDays/:exerciseParentId", requireContentAccess, ExerciseController.listDays)
+router.get("/exerciseList/:id", requireContentAccess, ExerciseController.getExercise)
+router.post("/exerciseList", requireAdmin, adminMedia, ExerciseController.createExercise)
+router.put("/exerciseList/:id", requireAdmin, adminMedia, ExerciseController.updateExercise)
+router.delete("/exerciseList/:id", requireAdmin, ExerciseController.deleteExercise)
 
-router.post("/tag/:id", verifyToken as any, routeAccess(onlyAdminPermission) as any, ExerciseContorller.apiAddTag as any)
-router.put("/tag/:id/details/:tagId", verifyToken as any, routeAccess(onlyAdminPermission) as any, ExerciseContorller.apiUpdateTag as any)
-router.delete("/tag/:id/details/:tagId", verifyToken as any, routeAccess(onlyAdminPermission) as any, ExerciseContorller.apiDeleteTag as any)
+router.post("/tag/:id", requireAdmin, ExerciseController.addTag)
+router.put("/tag/:id/details/:tagId", requireAdmin, ExerciseController.updateTag)
+router.delete("/tag/:id/details/:tagId", requireAdmin, ExerciseController.deleteTag)
 
-export = router
+export default router
