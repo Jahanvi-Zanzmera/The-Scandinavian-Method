@@ -21,7 +21,7 @@ export interface QuestionnaireDocument extends Questionnaire, mongoose.Document 
   updatedAt: Date
 }
 
-/** What a patient may see. The branching rules stay on the server. */
+/** What a patient may see. The configuration of the question stays on the server. */
 export type PatientQuestion = Pick<Questionnaire, "sectionName" | "questionNumber" | "questionType" | "title" | "description" | "options" | "imageUrl"> & { _id: unknown }
 
 export interface AnswerInput {
